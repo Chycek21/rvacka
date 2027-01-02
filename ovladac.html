@@ -152,14 +152,14 @@ body.mava:not(.view) #foot{justify-content:flex-end}
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button id="pb">Připojit</button><button id="hb" type="button"></button><button id="stb" type="button">Moje statistiky</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/hry.js?v=26"></script>
-<script src="lib/profil.js?v=26"></script>
-<script src="lib/pad.js?v=26"></script>
-<script src="lib/pohyb.js?v=26"></script>
-<script src="lib/raketa.js?v=26"></script>
-<script src="lib/luk.js?v=26"></script>
-<script src="lib/golf.js?v=26"></script>
-<script src="lib/telo.js?v=26"></script>
+<script src="lib/hry.js?v=27"></script>
+<script src="lib/profil.js?v=27"></script>
+<script src="lib/pad.js?v=27"></script>
+<script src="lib/pohyb.js?v=27"></script>
+<script src="lib/raketa.js?v=27"></script>
+<script src="lib/luk.js?v=27"></script>
+<script src="lib/golf.js?v=27"></script>
+<script src="lib/telo.js?v=27"></script>
 <script>
 {
 'use strict';
@@ -251,9 +251,9 @@ function mavani(){
   $('move').hidden=!je;document.body.classList.toggle('mava',je||!$('rak').hidden);$('move').classList.toggle('ne',!ja);
   if(je)$('mt').textContent=rada||(!ja?(tren?'Koule se kutálí…':Array.isArray(na)?'Počkej, teď hází někdo jiný.':'Teď hraje hráč '+(na+1)):tren&&pohybKal?'Hoď třikrát rovně a tak silně, jak ti to vyhovuje. Hod '+(pohybKal.length+1)+' ze 3.':tren&&pohybJe()?'Trénink: házej, kdy chceš. Displej '+(pohybLevak?'doleva':'doprava')+', drž, mávni a pusť.':pohybJe()?'Jsi na řadě! Displej '+(pohybLevak?'doleva, pravá':'doprava, levá')+' hrana míří '+(soubor==='cornhole.html'?'k desce':'ke kuželkám')+'. Drž, mávni a pusť.':'Jsi na řadě! Ťukni pro sílu a znovu pro hod.');
   $('mh').textContent=pohybJe()?'Drž':'Hod';$('mk').textContent=pohybLevak?'Levá ruka':'Pravá ruka';$('mk').hidden=!pohybJe();
-  if(je4){$('mk').hidden=true;$('mh').textContent=lukDrz?'Pusť = výstřel':'Drž';if(!rada)$('mt').textContent=lukDrz?'Táhni mobil k sobě a natáčením miř.':'Namiř horní hranu na televizi, drž tlačítko a táhni mobil k sobě jako '+(soubor==='prak.html'?'gumu praku.':'tětivu.');}
+  if(je4){$('mk').hidden=true;$('mh').textContent=lukDrz?'Pusť = výstřel':'Drž';if(!rada)$('mt').textContent=!ja?'Teď střílí hráč '+(na+1):lukDrz?'Táhni mobil k sobě a natáčením miř.':'Namiř horní hranu na televizi, drž tlačítko a táhni mobil k sobě jako '+(soubor==='prak.html'||soubor==='plechovky.html'?'gumu praku.':'tětivu.');}
   if(je5){const nova=raketaRef===null;$('mk').hidden=nova;$('mk').textContent='Srovnat směr';$('mh').textContent=nova?'Jsem čelem k televizi':golfDrz?'Švihni!':'Drž a švihni';
-    if(!rada)$('mt').textContent=nova?'Stoupni si čelem k televizi, drž mobil normálně před sebou a ťukni.':na===-2?(soubor==='petanque.html'?'Počkej, až budeš na řadě.':'Počkej, až se míček zastaví.'):!ja?'Teď hraje hráč '+(na+1):golfDrz?(soubor==='petanque.html'?'Švihni k televizi zdola, jako když házíš kouli. Mobil nepouštěj!':'Švihni k televizi jako holí. Rozhoduje rychlost a směr.'):'Jsi na řadě! Šipkami můžeš natočit směr, pak drž tlačítko a švihni.';}
+    if(!rada)$('mt').textContent=nova?'Stoupni si čelem k televizi, drž mobil normálně před sebou a ťukni.':na===-2?(soubor!=='minigolf.html'?'Počkej, až budeš na řadě.':'Počkej, až se míček zastaví.'):!ja?'Teď hraje hráč '+(na+1):golfDrz?(soubor!=='minigolf.html'?'Švihni k televizi zdola, jako při hodu. Mobil nepouštěj!':'Švihni k televizi jako holí. Rozhoduje rychlost a směr.'):'Jsi na řadě! Šipkami můžeš natočit směr, pak drž tlačítko a švihni.';}
   $('mn').hidden=!tren||!pohybJe();$('mu').textContent=pohybKal?'Zrušit nastavování':'Nastavit hod podle mě';$('mz').hidden=!!pohybKal||!pohybMuj();
 }
 // ── Raketa (tenis): švih se pozná sám ──
@@ -291,7 +291,7 @@ golfRana=h=>{if(!jaNaRade())return;if(navigator.vibrate)navigator.vibrate(40);if
 let hodId=null; // hází prst, který se tlačítka dotkl poslední; ostatní prsty a dlaň se ignorují
 $('mh').addEventListener('pointerdown',v=>{v.preventDefault();hodId=v.pointerId;$('mh').classList.add('on');$('mh').setPointerCapture(v.pointerId);screenOn();
   if(mv===5&&golfJe()){if(raketaRef===null){rekni(raketaMir()?'Srovnáno. Můžeš hrát!':'Zvedni mobil před sebe a zkus to znovu.');return;}if(jaNaRade()){golfStart();mavani();}return;}
-  if(mv===4&&lukJe()){lukStart();posliLuk(0);mavani();return;}
+  if(mv===4&&lukJe()){if(!jaNaRade())return;lukStart();posliLuk(0);mavani();return;}
   if(pohybJe())pohybStart();else{mb|=16;update();}});
 for(const n of['pointerup','pointercancel'])$('mh').addEventListener(n,v=>{if(v.pointerId!==hodId)return;hodId=null;$('mh').classList.remove('on');
   if(mb&16){mb&=~16;update();return;}

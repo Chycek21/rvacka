@@ -13,6 +13,9 @@
 - **Minigolf** (realistické 3D, 9 jamek, mobil je hůl): https://chycek21.github.io/hry/minigolf.html
 - **Petanque** (realistické 3D, 1–4 hráči): https://chycek21.github.io/hry/petanque.html
 - **Bowling 3D** (skutečná fyzika kuželek): https://chycek21.github.io/hry/kuzelna.html
+- **Cornhole 3D**: https://chycek21.github.io/hry/pytliky.html
+- **Lukostřelba 3D**: https://chycek21.github.io/hry/terce.html
+- **Prak a plechovky 3D**: https://chycek21.github.io/hry/plechovky.html
 
 Společný základ her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
 

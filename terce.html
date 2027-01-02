@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Lukostřelba</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="lib/dotyk.css?v=27">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 system-ui,sans-serif}
+#box{position:absolute;overflow:hidden}
+#box canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+</style>
+</head>
+<body>
+<div id="box"><canvas id="gl"></canvas><canvas id="bg" hidden></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
+<div id="touch"><button id="tl" aria-label="Vlevo">◀</button><button id="tr" aria-label="Vpravo">▶</button><button id="tm">Menu</button><button id="tf">Hod</button></div>
+<script src="lib/pad.js?v=27"></script>
+<script src="lib/three.min.js"></script>
+<script>const HRA={soubor:'terce.html',a:'natáhni',b:'natáhni',skok:true,kriz:true,dokola:false,vic:1,pohyb:'luk'};</script>
+<script src="lib/zviratka.js?v=27"></script>
+<script src="lib/hry.js?v=27"></script>
+<script src="lib/profil.js?v=27"></script>
+<script src="lib/spojeni.js?v=27"></script>
+<script src="lib/jadro.js?v=27"></script>
+<script src="lib/svet3d.js?v=27"></script>
+<script>
+'use strict';
+function buildSprites(){SPR={};}
+
+const kolec=(x,y,ra,b)=>{c.fillStyle=b;c.beginPath();c.arc(x*S,y*S,ra*S,0,7);c.fill();};
+let gw=0;
+function drawBg(){if(!G)return;const s=Math.min(S,4);if(s!==gw){gw=s;G.r.setPixelRatio(1);G.r.setSize(W*s,H*s,false);}}
+function nabidka(n,v){text(n,W/2,26,'#fff',v||5,'c');if(!G)text('Tenhle prohlížeč neumí 3D grafiku (WebGL).',W/2,88,'#ffb02e',1,'c');drawItems();panel(W/2-98,251,196,16);drawFoot(254);}
+const jm=i=>jmena[mode?i:0]||'Hráč '+(i+1);
+const gaus=()=>Math.sqrt(-2*Math.log(Math.random()+1e-9))*Math.cos(6.283*Math.random());
+const R3=v=>Math.round(v*1000)/1000;
+const tlesk=()=>{for(let i=0;i<14;i++)setTimeout(()=>noise(.03,.1+Math.random()*.1,1.3+Math.random()),i*55+Math.random()*40);};
+const sfx={
+  tah(){tone(80,120,.3,.06,'sawtooth');},pust(){tone(240,70,.14,.3,'triangle');noise(.07,.16,1.8);},zasah(){noise(.05,.36,.45);tone(170,80,.1,.34,'triangle');},vedle(){noise(.08,.14,.3);},stred(){seq([784,988,1319],.07,.2);tlesk();},
+  start(){tone(660,660,.1,.14);},clear(){seq([523,659,784,1047],.12,.2);tlesk();},life(){tone(700,900,.1,.2);},move(){noise(.015,.1,2);},ok(){tone(660,880,.07,.16);}
+};
+const TUNES={title:{sp:8,a:[69,0,0,72,0,0,76,0,0,74,0,72,71,0,0,68,0,0,64,0,0,0,0,0,69,0,0,72,0,0,77,0,0,76,0,74,76,0,0,0,0,0,0,0,0,0,0,0],b:[45,0,52,57,0,52,45,0,52,57,0,52,40,0,47,52,0,47,40,0,47,52,0,47,45,0,52,57,0,52,50,0,57,62,0,57,40,0,47,52,0,47,40,0,47,52,0,47]}};
+// ───────── Míření: křížek v bodech obrazu od středu; mobil posílá úhly a natažení ─────────
+const L={cx:0,cy:0,x:0,y:0,tah:0,drz:false,dT:0,mob:-99};
+const ridi=()=>{if(!mode)return Math.max(0,pads.findIndex(p=>p.phone&&p.phone.key==='t'));return pads[kdo]&&!pads[kdo].off?kdo:0;};
+const naRade=()=>state==='play'&&phase==='play'?ridi():-1;
+const mirK=(x,y)=>{L.cx=Math.max(-225,Math.min(225,x));L.cy=Math.max(-118,Math.min(118,y));};
+const vlna=()=>{const a=Math.min(14,[1.4,2.8,4.4][OBT]+Math.max(0,L.dT-160)/60*[1.1,2.2,3.5][OBT]);return[Math.sin(tick/17)*a+Math.sin(tick/7.3)*a*.25,Math.cos(tick/23)*a+Math.cos(tick/9.1)*a*.25];};
+function noveMir(){Object.assign(L,{cx:0,cy:0,x:0,y:0,tah:0,drz:false,dT:0});prev.lf=true;}
+function luk(i,q){
+  if(i!==ridi()||phase!=='play'||!Array.isArray(q)||!q.slice(0,3).every(isFinite))return;L.mob=tick;if(sub!=='mir'){L.drz=false;L.tah=0;return;}
+  const k=[4.2,5.2,6.4][OBT];mirK(q[0]*k,-q[1]*k);if(!L.drz){L.drz=true;L.dT=0;L.x=L.y=0;sfx.tah();}L.tah=Math.max(0,Math.min(1,q[2]));if(q[3]){L.x=L.cx;L.y=L.cy;pust();}
+}
+function pust(){const d=L.tah;L.drz=false;L.tah=0;if(d<.25){zpr='Natáhni víc';zprT=60;return;}const v=vlna();strel(L.x+v[0],L.y+v[1],d);buzz(ridi(),40);}
+function mirStep(){
+  const q=inp[ridi()]||{},f=!!(q.f||q.t);
+  if(tick-L.mob>30){if(L.mob>0&&L.drz&&!f){L.drz=false;L.tah=0;}const k=1.1;mirK(L.cx+((q.r?1:0)-(q.l?1:0))*k,L.cy+((q.d?1:0)-(q.u?1:0))*k);
+    if(f&&!prev.lf){L.drz=true;L.dT=0;L.tah=0;sfx.tah();}if(L.drz){L.tah=Math.min(1,L.tah+1/65);if(!f){L.x=L.cx;L.y=L.cy;pust();}}prev.lf=f;}
+  else if(!L.drz){L.cx*=.85;L.cy*=.85;}
+  L.x+=(L.cx-L.x)*.45;L.y+=(L.cy-L.y)*.45;if(L.drz)L.dT++;
+}
+function krizek(){
+  const v=L.drz?vlna():[0,0],x=W/2+L.x+v[0],y=H/2+L.y+v[1],r=9;
+  for(const[w,k]of[[2.6,'#000000a0'],[1.1,L.drz?'#fff':'#ffffffb0']]){c.strokeStyle=k;c.lineWidth=w*S;c.beginPath();c.arc(x*S,y*S,r*S,0,7);c.stroke();for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){c.beginPath();c.moveTo((x+a*r*.4)*S,(y+b*r*.4)*S);c.lineTo((x+a*r*1.5)*S,(y+b*r*1.5)*S);c.stroke();}}
+  kolec(x,y,.9,'#ff3b2e');if(L.drz){c.strokeStyle=L.tah>.94?'#6dff7c':'#ffd23e';c.lineWidth=2.4*S;c.beginPath();c.arc(x*S,y*S,(r+5)*S,-Math.PI/2,-Math.PI/2+L.tah*2*Math.PI);c.stroke();}
+}
+function tabulka(radky){panel(8,8,140,8+radky.length*14);radky.forEach(([i,b,z],n)=>{const y=13+n*14;if(i===kdo&&phase!=='end'&&radky.length>1){c.fillStyle='#ffffff22';c.fillRect(8*S,(y-3)*S,140*S,14*S);}kolec(17,y+4,3.4,BARVY[i%6]);text(jm(i),25,y,'#fff');if(z!==undefined)for(let k=0;k<z;k++)kolec(112-k*5,y+4,1.6,'#ffffffb0');text(b,142,y,'#fff',1.1,'r');});}
+function konecT(ze){text(banner,W/2,48,'#fff',3.4,'c');const o=ze.slice().sort((a,b)=>b[1]-a[1]);panel(W/2-100,92,200,14+o.length*20,.84);o.forEach(([i,b],k)=>{const y=102+k*20;kolec(W/2-86,y+4,4,BARVY[i%6]);text((k+1)+'. '+jm(i),W/2-74,y,'#fff',1.1);text(b,W/2+88,y,'#fff',1.3,'r');});}
+function konecHry(b){phase='end';pt=800;sub='konec';const m=Math.max(...b),v=b.filter(x=>x===m).length===1;vitez=v?b.indexOf(m):-1;banner=b.length===1?'Hotovo: '+m+' bodů':v?jm(vitez)+' vítězí!':'Remíza!';sfx.clear();if(host)number();}
+const BARVY=['#e0483c','#3f8fe0','#f0b82e','#46b06a','#b06ad0','#e8863a'];
+const MENU=()=>[['1 hráč',()=>startGame(0)],['Ve více: '+np+' hráči',()=>startGame(1)],['Připojit mobily',()=>{state='phone';openPhones();}],['Nastavení',()=>goPage('set')],['Jiná hra',()=>goPage('hry')]];
+
+// ───────── Tři vzdálenosti, na každou tři šípy; střílí se po jednom na střídačku ─────────
+const DAL=[18,30,50],ZOOM=[15,10.5,7.4],RT=.61,SIPU=3,TV=1.3;
+let OBT=store.get('terce.obt',0),kdo=0,sub='mir',t=0,kolo=0,vyst=0,body=[],sipy=[],sip=null,vitr=0,ox=0,oy=0,zpr='',zprT=0,vitez=-1;
+const PAGES={main:MENU,set:()=>[
+    ['Počet hráčů: '+np,()=>{np=np>=maxH()?2:np+1;}],
+    ['Obtížnost: '+['lehká','střední','těžká'][OBT],()=>{OBT=(OBT+1)%3;store.set('terce.obt',OBT);}],
+    ['Hudba: '+an(opt.music),()=>flip('music')],
+    ['Test ovladačů',()=>{state='test';testT=0;}],
+    ['Celá obrazovka',full],
+    ['Zpět',()=>{goPage('main');sel=menu().length-2;}]]
+};
+function startGame(m){mode=m;players=[];for(let i=0;i<(m?np:1);i++)players.push({i});body=players.map(()=>0);kolo=vyst=kdo=0;vitez=-1;zpr='';zprT=0;sipy=[];sip=null;sfx.start();state='play';phase='play';pt=0;banner='';play(null);sub='uvod';t=0;novyTah();sub='uvod';postavTerc();}
+function novyTah(){sub='mir';t=0;sip=null;noveMir();vitr=OBT?rnd(-1,1):0;ox=(Math.random()<.5?-1:1)*rnd(25,70);oy=rnd(-28,22);if(host)setTimeout(number,0);} // terč není přesně v zaměřovači, musí se dohledat
+const naM=()=>Math.tan(ZOOM[kolo]/2*Math.PI/180)*DAL[kolo]/(H/2); // kolik metrů v rovině terče je jeden bod obrazu
+function strel(x,y,d){const m=naM(),dr=DAL[kolo],hx=(x-ox)*m+vitr*[0,.0042,.0078][OBT]*dr*(1+dr/60),hy=-(y-oy)*m-Math.pow(1-d,1.3)*dr*.055;
+  sip={t:0,T:Math.round(dr/(34+d*22)*60)+3,x:hx,y:hy,ob:dr*.012+(1-d)*dr*.01,i:kdo};sub='let';t=0;sfx.pust();if(host)number();}
+function dopad(){const r=Math.hypot(sip.x,sip.y),n=r<RT?10-Math.floor(r/RT*10):0;if(n||Math.abs(sip.x)<.72&&Math.abs(sip.y)<.72)sipy.push({x:sip.x,y:sip.y,i:sip.i,u:rnd(-.05,.05),w:rnd(-.05,.05)});else sip.mimo=true;
+  body[kdo]+=n;zpr=n===10?'Deset!':n?String(n):sip.y<-RT?'Krátké':'Vedle';zprT=100;if(n===10){sfx.stred();buzz(ridi(),[60,40,120]);}if(n||!sip.mimo)sfx.zasah();else sfx.vedle();sub='klid';t=0;vyst++;}
+function step(){
+  if(commonStep())return;if(phase==='end'){if(--pt<=0||(pt<420&&nav.go))toMenu();return;}t++;if(zprT>0)zprT--;
+  if(sub==='uvod'){if(t>130){sub='mir';t=0;noveMir();}return;}
+  if(sub==='mir'){mirStep();return;}
+  if(sub==='let'){if(++sip.t>=sip.T)dopad();return;}
+  if(sub==='klid'&&t>(vyst%(players.length*SIPU)===0?170:95)){
+    if(vyst%(players.length*SIPU)===0){if(kolo+1>=3){konecHry(body);return;}kolo++;sipy=[];postavTerc();kdo=kolo%players.length;novyTah();sub='uvod';if(host)number();return;}
+    kdo=(kdo+1)%players.length;novyTah();}
+}
+const vysledek=()=>players.map(p=>({n:body[p.i],v:players.length>1&&p.i===vitez}));
+function toTitle(){sub='menu';kolo=0;sip=null;players=[];sipy=[[.05,.03,0],[-.16,.1,1],[.1,-.2,2]].map(([x,y,i])=>({x,y,i,u:.03,w:-.02}));postavTerc();play('title');}
+// ═════════ 3D ═════════
+let G=null;
+const hSt=.95; // výška kamery a středu terče jsou stejné, úhly se počítají od nich
+function pripravit(){
+  const {r,sc,cam,sl,mt,M}=svet({stromy:[[-5,-4,1.7,0],[5.2,-6,1.8,1],[-6,-13,1.9,2],[6.4,-15,1.8,0],[-7,-24,2.2,1],[7.6,-27,2.2,2],[-7.6,-37,2.4,0],[8,-41,2.4,1],[-8.5,-50,2.6,2],[9,-54,2.5,0],[-4,-61,2.7,1],[1,-63,2.8,2],[5.5,-61,2.6,0],[-11,-58,2.8,1],[12,-60,2.8,2]],kere:[[-3.4,-17],[3.6,-20],[-3.8,-29],[3.9,-33],[-4.2,-46],[4.4,-52],[-2,-58],[2.4,-59]],kameny:(x,z)=>Math.abs(x)>3.4});
+  sc.fog.near=40;sc.fog.far=140;const ad=(g,m,p=sc)=>{const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;p.add(o);return o;};
+  // ohrada podél střelnice
+  for(const s of[-1,1]){for(let i=0;i<24;i++){const o=ad(new T.BoxGeometry(.09,.95,.09),mt.drevo);o.position.set(s*2.9,.35,-2-i*2.4);}for(const y of[.35,.68]){const o=ad(new T.BoxGeometry(.04,.09,56),mt.drevo);o.position.set(s*2.9,y,-29);}}
+  for(const d of DAL){const o=ad(new T.BoxGeometry(5.6,.01,.06),mt.omit);o.position.set(0,-.092,-d+1.2);}
+  // terč: papír na slaměné rohoži ve stojanu
+  const pap=platno(1024,1024,(x,w,h)=>{x.fillStyle='#efe9da';x.fillRect(0,0,w,h);['#f4f1e6','#f4f1e6','#24262a','#24262a','#2b86c9','#2b86c9','#d8352c','#d8352c','#f3cf2a','#f3cf2a'].forEach((k,i)=>{x.fillStyle=k;x.beginPath();x.arc(w/2,h/2,(10-i)*50,0,7);x.fill();x.strokeStyle=i===2||i===3?'#f4f1e6':'#1d1d1d';x.lineWidth=2.4;x.stroke();});x.strokeStyle='#1d1d1d';x.beginPath();x.arc(w/2,h/2,25,0,7);x.stroke();x.font='600 20px sans-serif';x.textAlign='center';for(let i=1;i<10;i++){x.fillStyle=i===3||i===4?'#fff':'#1d1d1d';x.fillText(i,w/2+(10-i)*50+25,h/2+7);x.fillText(i,w/2-(10-i)*50-25,h/2+7);}const q=sum(256,256,6,4),d=x.getImageData(0,0,w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=(q[(j>>2)*256+(i>>2)]-.5)*26,k=(j*w+i)*4;d.data[k]+=v;d.data[k+1]+=v;d.data[k+2]+=v;}x.putImageData(d,0,0);});
+  const sla=platno(512,512,(x,w,h)=>{x.fillStyle='#b8934e';x.fillRect(0,0,w,h);for(let i=0;i<5200;i++){const l=nah(36,62);x.strokeStyle=`hsl(${nah(36,46)},${nah(38,62)}%,${l}%)`;x.lineWidth=nah(.8,2.2);const a=nah(0,w),b=nah(0,h),u=nah(-.3,.3)+(i%2?0:1.57);x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.cos(u)*nah(14,40),b+Math.sin(u)*nah(14,40));x.stroke();}});
+  const te=new T.Group(),sm=M({map:tex(sla),bumpMap:tex(sla,1,1,false),bumpScale:.01,roughness:1});const ro=ad(new T.BoxGeometry(1.5,1.5,.22),sm,te);ro.position.z=-.115;const pa=ad(new T.PlaneGeometry(1.25*RT/.61,1.25*RT/.61),M({map:tex(pap),roughness:.85}),te);pa.position.z=.004;
+  for(const s of[-1,1]){const o=ad(new T.BoxGeometry(.08,2.3,.07),mt.drevo,te);o.position.set(s*.72,-.18,-.2);o.rotation.z=-s*.1;}const zo=ad(new T.BoxGeometry(.07,2.3,.07),mt.drevo,te);zo.position.set(0,-.2,-.62);zo.rotation.x=.36;const pr=ad(new T.BoxGeometry(1.7,.08,.08),mt.drevo,te);pr.position.set(0,-.8,-.16);sc.add(te);
+  // šíp: dřík, hrot, tři pírka v barvě hráče
+  const drik=M({color:'#22252a',roughness:.35}),pera=BARVY.map(b=>M({color:b,roughness:.7,side:T.DoubleSide})),sipG=new T.CylinderGeometry(.0045,.0045,.78,8);sipG.rotateX(Math.PI/2);sipG.translate(0,0,.39);const pgs=new T.BufferGeometry();{const P=[],I=[];for(let i=0;i<3;i++){const u=i/3*6.283+1.57,cx=Math.cos(u),cy=Math.sin(u),k=P.length/3;P.push(cx*.004,cy*.004,.6,cx*.028,cy*.028,.67,cx*.026,cy*.026,.74,cx*.004,cy*.004,.745);I.push(k,k+1,k+2,k,k+2,k+3);}pgs.setAttribute('position',new T.Float32BufferAttribute(P,3));pgs.setIndex(I);pgs.computeVertexNormals();}const hg=new T.ConeGeometry(.007,.04,10);hg.rotateX(-Math.PI/2);hg.translate(0,0,-.02);
+  const novySip=v=>{const g=new T.Group(),a=new T.Mesh(sipG,drik),b=new T.Mesh(pgs,pera[0]),h=new T.Mesh(hg,mt.kov);g.add(a,b,h);g.scale.setScalar(v);g.p=b;return g;};
+  const zap=Array.from({length:18},()=>{const g=novySip(1);g.visible=false;te.add(g);return g;}),let1=novySip(1.5);let1.visible=false;sc.add(let1);
+  // luk v rukou: vlastní malá scéna, kreslí se přes obraz
+  const s2=new T.Scene(),c2=new T.PerspectiveCamera(42,W/H,.05,10);s2.environment=sc.environment;const d2=new T.DirectionalLight('#ffeccc',2.4);d2.position.set(2,4,2);s2.add(d2);const lu=new T.Group(),lak=M({color:'#6b2f1c',roughness:.28}),cer=M({color:'#17181b',roughness:.6});
+  for(const s of[-1,1]){const k=new T.CatmullRomCurve3([[0,.12,0],[0,.3,.015],[0,.52,.075],[0,.7,.16],[0,.78,.15],[0,.84,.1]].map(([x,y,z])=>new T.Vector3(x,y*s,z))),g=new T.TubeGeometry(k,26,.018,8);{const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)*1.25*(1-.35*Math.abs(p.getY(i))));}lu.add(new T.Mesh(g,lak));}
+  const ma=new T.Mesh(new T.BoxGeometry(.05,.3,.055),lak),gr=new T.Mesh(new T.CylinderGeometry(.027,.024,.13,14),cer);gr.position.set(0,-.07,.012);lu.add(ma,gr);const te2=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#f2eedd',side:T.DoubleSide}));te2.frustumCulled=false;lu.add(te2);const vS=novySip(.95);lu.add(vS);lu.position.set(.27,-.13,-1.25);lu.rotation.set(0,0,-.2);s2.add(lu);
+  const k=sl.shadow.camera;k.left=k.bottom=-4;k.right=k.top=4;k.updateProjectionMatrix();r.autoClear=false;
+  G={r,sc,cam,sl,te,zap,pera,let1,s2,c2,lu,te2,vS,st0:3,cp:new T.Vector3(0,hSt,0),cl:new T.Vector3(0,TV,-18),fov:30};
+}
+function postavTerc(){if(!G)return;const d=DAL[kolo];G.te.position.set(0,TV,-d);G.sl.target.position.set(0,.5,-d);G.sl.position.set(4,8.5,-d+5);G.st0=3;}
+function struna(z){const P=[],I=[],b=(x1,y1,z1,x2,y2,z2)=>{const w=.0032,k=P.length/3;P.push(x1-w,y1,z1,x1+w,y1,z1,x2+w,y2,z2,x2-w,y2,z2);I.push(k,k+1,k+2,k,k+2,k+3);};b(0,.84,.1,0,0,z);b(0,0,z,0,-.84,.1);const g=G.te2.geometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);}
+function kresli3d(a){
+  if(!G)return;const q=G,d=DAL[kolo];
+  q.zap.forEach((g,i)=>{const s=sipy[i];g.visible=!!s;if(s){g.position.set(s.x,s.y,-.07);g.rotation.set(s.u,s.w,0);g.p.material=q.pera[s.i%6];}});
+  q.let1.visible=sub==='let'&&!!sip;if(q.let1.visible){const f=u=>new T.Vector3(.1+(sip.x-.1)*u,hSt-.05+(TV+sip.y-hSt+.05)*u+4*sip.ob*u*(1-u),-.8-(d-.8)*u),u=Math.min(1,(sip.t+a)/sip.T),p=f(u),n=f(Math.min(1.02,u+.02));q.let1.position.copy(p);q.let1.lookAt(p.clone().multiplyScalar(2).sub(n));q.let1.p.material=q.pera[sip.i%6];}
+  const p=new T.Vector3(0,hSt+.35,0),l=new T.Vector3();let r=.12,fv=ZOOM[kolo];const m=naM();
+  if(sub==='menu'||phase==='end'){const u=tick/500;p.set(Math.sin(u)*1.3,TV+.1,-d+3.1);l.set(0,TV-.1,-d);fv=42;r=.06;}
+  else if(sub==='uvod'){const u=hl(20,110,t);p.set(.9*(1-u),TV+.15+.1*Math.sin(u*3),-(d-3.2)*(1-u));l.set(0,TV,-d);fv=38+(ZOOM[kolo]-38)*u;r=t<3?1:.25;}
+  else if(sub==='klid'&&t>8){p.set(.55,TV+.12,-d+2.1);l.set(0,TV,-d);fv=42;r=.14;}
+  else{l.set(-ox*m,TV+oy*m,-d);p.y=TV;if(sub==='mir'&&t<50)r=.14;else if(sub==='mir')r=.3;}
+  q.cp.lerp(p,r);q.cl.lerp(l,Math.min(1,r*1.1));q.fov+=(fv-q.fov)*r;q.cam.position.copy(q.cp);q.cam.fov=q.fov;q.cam.updateProjectionMatrix();q.cam.lookAt(q.cl);if(q.st0>0){q.st0--;q.r.shadowMap.needsUpdate=true;}
+  q.r.clear();q.r.render(q.sc,q.cam);
+  if((sub==='mir'||sub==='let'&&t<22)&&state!=='menu'&&phase==='play'){const h=L.drz?L.tah:0,ch=sub==='let'?Math.exp(-t/5)*Math.sin(t*1.9)*.03:0;struna(.1+h*.42+ch);q.vS.visible=sub==='mir';q.vS.position.set(-.012,.03,-.6+h*.42);q.vS.p.material=q.pera[kdo%6];q.lu.position.set(.27+L.x*.0009,-.13-L.y*.0009+(sub==='mir'?Math.max(0,1-t/24)*-.5:0),-1.25);q.lu.rotation.set(L.y*-.0012,L.x*-.0012,-.2);q.r.clearDepth();q.r.render(q.s2,q.c2);}
+}
+function drawMenu(){nabidka('Lukostřelba',4.4);}
+function render(a){
+  kresli3d(a);if(commonRender())return;
+  if(phase!=='end'){
+    tabulka(players.map(p=>[p.i,body[p.i],Math.max(0,SIPU-sipyVK(p.i))]));
+    panel(W-122,8,114,OBT?30:18);text(DAL[kolo]+' metrů',W-116,13,'#fff');text('kolo '+(kolo+1)+'/3',W-14,13,'#a9bdb0',1,'r');if(OBT){text('Vítr',W-116,26,'#a9bdb0');const X=W-52,w=vitr*30;c.fillStyle='#7fd8ff';c.fillRect(Math.min(X,X+w)*S,28.5*S,Math.abs(w)*S,3*S);c.beginPath();c.moveTo((X+w+Math.sign(w)*6)*S,30*S);c.lineTo((X+w)*S,26.5*S);c.lineTo((X+w)*S,33.5*S);c.fill();}
+    if(sub==='uvod')text(DAL[kolo]+' metrů',W/2,60,'#fff',3.4,'c');
+    if(sub==='mir'){krizek();if(players.length>1&&t<100)text('Střílí '+jm(kdo),W/2,56,'#fff',2,'c');if(!L.drz)text(pads.length||viewer?'Drž tlačítko, táhni mobil k sobě, zamiř a pusť':'Šipky míří, mezerník držet a pustit',W/2,252,'#ffffffe0',1,'c');}
+    if(zprT>0&&zpr)text(zpr,W/2,56,'#fff',3.2,'c');
+  }else konecT(players.map(p=>[p.i,body[p.i]]));
+  if(state==='pause')drawPause();
+}
+const sipyVK=i=>{const n=vyst-kolo*players.length*SIPU,z=kolo%players.length,p=(i-z+players.length)%players.length;return Math.floor(n/players.length)+(n%players.length>p?1:0);};
+function snapGame(){return{A:sipy.map(s=>[R3(s.x),R3(s.y),s.i,R3(s.u),R3(s.w)]),I:sip?[sip.t,sip.T,R3(sip.x),R3(sip.y),R3(sip.ob),sip.i]:0,L:[R3(L.x),R3(L.y),R3(L.tah),B1(L.drz),L.dT],C:[kdo,sub,t,kolo,vyst,R3(vitr),R1(ox),R1(oy),zpr,zprT,vitez,OBT],K:body};}
+let kv=-1;
+function showGame(s){players=s.K.map((_,i)=>({i}));body=s.K;sipy=s.A.map(a=>({x:a[0],y:a[1],i:a[2],u:a[3],w:a[4]}));sip=s.I?{t:s.I[0],T:s.I[1],x:s.I[2],y:s.I[3],ob:s.I[4],i:s.I[5]}:null;[L.x,L.y,L.tah,L.drz,L.dT]=s.L;[kdo,sub,t,kolo,vyst,vitr,ox,oy,zpr,zprT,vitez,OBT]=s.C;if(kv!==kolo){kv=kolo;postavTerc();}}
+
+if(T)try{pripravit();}catch(e){G=null;}
+startHra();toTitle();
+window.rvacka={show,wake,snapshot,step,get s(){return{mine,code,phoneMsg,pads,state,phase,mode,tick,players,body,kdo,sub,kolo,sipy,L,S,picks,np,gl:!!G}}};
+</script>
+</body>
+</html>
