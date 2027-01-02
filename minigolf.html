@@ -5,7 +5,7 @@
 <title>Minigolf</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="lib/dotyk.css?v=22">
+<link rel="stylesheet" href="lib/dotyk.css?v=23">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 system-ui,sans-serif}
@@ -16,14 +16,14 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="gl"></canvas><canvas id="bg" hidden></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch"><button id="tl" aria-label="Vlevo">◀</button><button id="tr" aria-label="Vpravo">▶</button><button id="tm">Menu</button><button id="tf">Úder</button></div>
-<script src="lib/pad.js?v=22"></script>
+<script src="lib/pad.js?v=23"></script>
 <script src="lib/three.min.js"></script>
 <script>const HRA={soubor:'minigolf.html',a:'úder',b:'úder',skok:true,dokola:false,vic:1,pohyb:'golf'};</script>
-<script src="lib/zviratka.js?v=22"></script>
-<script src="lib/hry.js?v=22"></script>
-<script src="lib/profil.js?v=22"></script>
-<script src="lib/spojeni.js?v=22"></script>
-<script src="lib/jadro.js?v=22"></script>
+<script src="lib/zviratka.js?v=23"></script>
+<script src="lib/hry.js?v=23"></script>
+<script src="lib/profil.js?v=23"></script>
+<script src="lib/spojeni.js?v=23"></script>
+<script src="lib/jadro.js?v=23"></script>
 <script>
 'use strict';
 // ───────── Písmo: místo pixelového hladké, ať ladí se 3D vzhledem (nahrazuje text() z jádra) ─────────
@@ -199,17 +199,17 @@ function pripravit(){
       d.data[k]=R;d.data[k+1]=g;d.data[k+2]=b;d.data[k+3]=255;}x.putImageData(d,0,0);});
   const nt=new T.CanvasTexture(nebe);nt.mapping=T.EquirectangularReflectionMapping;nt.colorSpace=T.SRGBColorSpace;sc.background=nt;const pm=new T.PMREMGenerator(r);sc.environment=pm.fromEquirectangular(nt).texture;pm.dispose();
   sc.fog=new T.Fog('#b9cfd6',22,95);
-  const sl=new T.DirectionalLight('#fff0d6',3);sl.castShadow=true;sl.shadow.mapSize.set(2048,2048);sl.shadow.bias=-.0006;sl.shadow.normalBias=.012;sl.shadow.radius=3;const sk=sl.shadow.camera;sk.left=sk.bottom=-6;sk.right=sk.top=6;sk.near=1;sk.far=30;sc.add(sl,sl.target);
+  const sl=new T.DirectionalLight('#ffeccc',2.7);sl.castShadow=true;sl.shadow.mapSize.set(2048,2048);sl.shadow.bias=-.0006;sl.shadow.normalBias=.012;sl.shadow.radius=3;const sk=sl.shadow.camera;sk.left=sk.bottom=-6;sk.right=sk.top=6;sk.near=1;sk.far=30;sc.add(sl,sl.target,new T.HemisphereLight('#cfe0f2','#6d7a4c',.75));
   // ── povrchy ──
   const vlakna=(z,s,n,dl,tm)=>platno(512,512,(x,w,h)=>{x.fillStyle=`hsl(${z},${s}%,${tm}%)`;x.fillRect(0,0,w,h);for(let i=0;i<n;i++){const a=nah(0,w),b=nah(0,h),u=nah(0,6.28),l=nah(dl*.5,dl);x.strokeStyle=`hsla(${z+nah(-9,9)},${s+nah(-10,10)}%,${tm+nah(-9,11)}%,.7)`;x.lineWidth=nah(.6,1.5);for(const[ox,oy]of[[0,0],[w,0],[0,h],[-w,0],[0,-h]]){if(ox&&(a+ox<-20||a+ox>w+20))continue;if(oy&&(b+oy<-20||b+oy>h+20))continue;x.beginPath();x.moveTo(a+ox,b+oy);x.lineTo(a+ox+Math.cos(u)*l,b+oy+Math.sin(u)*l);x.stroke();}}});
-  const kob=vlakna(134,36,17000,6,19),trav=vlakna(96,34,11000,26,22),pisek=platno(256,256,(x,w,h)=>{const d=x.createImageData(w,h);for(let i=0;i<w*h;i++){const v=nah(-20,20);d.data.set([186+v,156+v,108+v,255],i*4);}x.putImageData(d,0,0);});
-  const drevo=platno(512,128,(x,w,h)=>{x.fillStyle='#8a5a34';x.fillRect(0,0,w,h);for(let i=0;i<150;i++){const y=nah(0,h),q=nah(-3,3);x.strokeStyle=`rgba(${nah()<.5?'60,32,14':'180,130,84'},${nah(.1,.38)})`;x.lineWidth=nah(.5,2);x.beginPath();x.moveTo(0,y);for(let k=0;k<=w;k+=32)x.lineTo(k,y+Math.sin(k/w*6.283*2+i)*q);x.stroke();}for(let i=0;i<3;i++){const a=nah(30,w-30),b=nah(20,h-20);for(let k=9;k>0;k-=2){x.strokeStyle='rgba(52,26,12,.5)';x.beginPath();x.ellipse(a,b,k*1.8,k,0,0,7);x.stroke();}}});
+  const kob=vlakna(134,36,17000,6,19),trav=platno(1024,1024,(x,w,h)=>{const v=vlakna(95,36,15000,9,24);for(const[i,j]of[[0,0],[1,0],[0,1],[1,1]])x.drawImage(v,i*512,j*512);x.globalCompositeOperation='overlay';for(let i=0;i<4;i++){x.fillStyle=i%2?'rgba(255,255,225,.09)':'rgba(0,20,0,.12)';x.fillRect(i*256,0,256,h);}x.globalCompositeOperation='source-over';}),pisek=platno(256,256,(x,w,h)=>{const d=x.createImageData(w,h);for(let i=0;i<w*h;i++){const v=nah(-20,20);d.data.set([186+v,156+v,108+v,255],i*4);}x.putImageData(d,0,0);});
+  const drevo=platno(512,128,(x,w,h)=>{x.fillStyle='#6f4a2f';x.fillRect(0,0,w,h);for(let i=0;i<150;i++){const y=nah(0,h),q=nah(-3,3);x.strokeStyle=`rgba(${nah()<.5?'60,32,14':'146,106,72'},${nah(.1,.38)})`;x.lineWidth=nah(.5,2);x.beginPath();x.moveTo(0,y);for(let k=0;k<=w;k+=32)x.lineTo(k,y+Math.sin(k/w*6.283*2+i)*q);x.stroke();}for(let i=0;i<3;i++){const a=nah(30,w-30),b=nah(20,h-20);for(let k=9;k>0;k-=2){x.strokeStyle='rgba(52,26,12,.5)';x.beginPath();x.ellipse(a,b,k*1.8,k,0,0,7);x.stroke();}}});
   const kamen=platno(512,512,(x,w,h)=>{x.fillStyle='#6b675f';x.fillRect(0,0,w,h);const q=sum(256,256,8,4);for(let j=0;j<8;j++)for(let i=-1;i<5;i++){const a=i*128+(j%2)*64,t0=nah(-14,14);x.fillStyle=`rgb(${150+t0},${143+t0},${130+t0})`;if(x.roundRect){x.beginPath();x.roundRect(a+3,j*64+3,122,58,7);x.fill();}else x.fillRect(a+3,j*64+3,122,58);}const d=x.getImageData(0,0,w,h);for(let y=0;y<h;y++)for(let i=0;i<w;i++){const v=(q[(y>>1)*256+(i>>1)]-.5)*90+nah(-9,9),k=(y*w+i)*4;d.data[k]+=v;d.data[k+1]+=v;d.data[k+2]+=v;}x.putImageData(d,0,0);});
   const omit=platno(256,256,(x,w,h)=>{const q=sum(256,256,8,5),d=x.createImageData(w,h);for(let i=0;i<w*h;i++){const v=232+(q[i]-.5)*46+nah(-5,5);d.data.set([v,v-4,v-13,255],i*4);}x.putImageData(d,0,0);});
-  const list=(z0,z1,sv)=>platno(256,256,(x,w,h)=>{for(let i=0;i<430;i++){const u=nah(0,6.28),q=Math.sqrt(nah())*108,a=128+Math.cos(u)*q,b=128+Math.sin(u)*q;x.save();x.translate(a,b);x.rotate(nah(0,6.28));const l=sv+nah(-9,13)-(b-128)*.05;x.fillStyle=`hsl(${nah(z0,z1)},${nah(32,52)}%,${l}%)`;x.beginPath();x.ellipse(0,0,nah(7,12),nah(3.4,5.6),0,0,7);x.fill();x.strokeStyle=`hsla(80,40%,${l+12}%,.5)`;x.lineWidth=.8;x.beginPath();x.moveTo(-8,0);x.lineTo(8,0);x.stroke();x.restore();}});
+  const list=(z0,z1,sv)=>platno(256,256,(x,w,h)=>{for(let i=0;i<300;i++){const u=nah(0,6.28),q=Math.pow(nah(),.62)*112,a=128+Math.cos(u)*q,b=128+Math.sin(u)*q;x.save();x.translate(a,b);x.rotate(nah(0,6.28));const l=sv+nah(-9,13)-(b-128)*.05;x.fillStyle=`hsl(${nah(z0,z1)},${nah(32,52)}%,${l}%)`;x.beginPath();x.ellipse(0,0,nah(7,12),nah(3.4,5.6),0,0,7);x.fill();x.strokeStyle=`hsla(80,40%,${l+12}%,.5)`;x.lineWidth=.8;x.beginPath();x.moveTo(-8,0);x.lineTo(8,0);x.stroke();x.restore();}});
   const M=(o)=>new T.MeshStandardMaterial(o),mt={
     kob:M({map:tex(kob),bumpMap:tex(kob,1,1,false),bumpScale:.007,roughness:1,envMapIntensity:.6}),
-    trav:M({map:tex(trav,70,70),roughness:1,envMapIntensity:.9}),
+    trav:M({map:tex(trav,65,65),roughness:1,envMapIntensity:.9}),
     drevo:M({map:tex(drevo),bumpMap:tex(drevo,1,1,false),bumpScale:.004,roughness:.62,envMapIntensity:.8}),
     kamen:M({map:tex(kamen),bumpMap:tex(kamen,1,1,false),bumpScale:.012,roughness:.9,envMapIntensity:.7}),
     omit:M({map:tex(omit,2,2),roughness:.92,envMapIntensity:.8}),
@@ -217,25 +217,26 @@ function pripravit(){
     voda:M({color:'#1d5a63',roughness:.06,metalness:.1,transparent:true,opacity:.86,bumpMap:tex(platno(256,256,(x,w,h)=>{const q=sum(256,256,8,4),d=x.createImageData(w,h);for(let i=0;i<w*h;i++){const v=q[i]*255;d.data.set([v,v,v,255],i*4);}x.putImageData(d,0,0);}),2,2,false),bumpScale:.03}),
     kov:M({color:'#c9ced2',roughness:.25,metalness:1}),cerv:M({color:'#b3241c',roughness:.45,side:T.DoubleSide}),strecha:M({color:'#7a3324',roughness:.8,bumpMap:tex(kamen,3,3,false),bumpScale:.02}),
     kmen:M({color:'#5a4534',roughness:1,bumpMap:tex(drevo,1,3,false),bumpScale:.03}),cerna:M({color:'#0c0d0c',roughness:1,envMapIntensity:.1})};
-  const li=[list(84,112,24),list(74,98,26),list(100,130,19)].map(o=>{const t0=tex(o);return new T.MeshStandardMaterial({map:t0,alphaTest:.45,roughness:.85,envMapIntensity:1.1});});
+  const li=[list(84,112,24),list(74,98,26),list(100,130,19)].map(o=>{const t0=tex(o);return new T.MeshStandardMaterial({map:t0,alphaTest:.45,vertexColors:true,roughness:.85,envMapIntensity:1.1});});
   // ── zahrada kolem ──
   const zem=new T.Mesh(new T.CircleGeometry(130,48),mt.trav);zem.rotation.x=-Math.PI/2;zem.position.y=-.1;zem.receiveShadow=true;sc.add(zem);
-  // koruny: shluky listových ploch, normály míří od středu, takže se stínují jako jeden objem
-  const karty=[[],[],[]],koruna=(x,y,z,rx,ry,n,v,d)=>{for(let i=0;i<n;i++){const u=nah(0,6.283),w=Math.acos(nah(-.75,1)),q=nah(.62,1),nx=Math.sin(w)*Math.cos(u),ny=Math.cos(w),nz=Math.sin(w)*Math.sin(u);karty[d].push([x+nx*rx*q,y+ny*ry*q,z+nz*rx*q,nx,ny*.7+.35,nz,v*nah(.8,1.25)]);}};
-  const kmeny=new T.Group();
-  const strom=(x,z,v,d)=>{const k=new T.Mesh(new T.CylinderGeometry(.05*v,.1*v,1.5*v,8),mt.kmen);k.position.set(x,.65*v-.1,z);k.castShadow=true;kmeny.add(k);koruna(x,2.15*v,z,.95*v,.95*v,46,.95*v,d);};
-  for(const[x,z,v,d]of[[-4.6,-1.5,1.5,0],[5,-.5,1.7,1],[-5.4,-6.5,1.9,2],[5.6,-5,1.6,0],[-3.4,-10.2,1.8,1],[1.2,-11.5,2.1,2],[5.2,-10.4,1.9,0],[-8.5,-3,2,1],[9,-7.5,2.2,2],[-7.8,-11,2.3,0],[-6,4,1.8,1],[6.5,4,1.9,2]])strom(x,z,v,d);
-  for(let i=0;i<26;i++){const u=i/26*6.283,q=nah(20,34);koruna(Math.cos(u)*q,nah(1,2.4),Math.sin(u)*q-3,nah(2.2,4),nah(2,3.6),16,nah(3,4.4),i%3);}
-  for(const[x,z]of[[-2.5,-.3],[2.4,-1.4],[-2.2,-5.3],[3.9,-3.4],[-1.9,-8.3],[1.7,-8.9],[3.9,-7.6],[-4.6,-4.6]])koruna(x,.16,z,.42,.34,20,.36,(x>0?1:2));
-  const qg=new T.PlaneGeometry(1,1),ma=new T.Matrix4(),po=new T.Vector3(),kv=new T.Quaternion(),mě=new T.Vector3(),os=new T.Vector3(0,0,1),nv=new T.Vector3();
+  // koruny: shluky natočených listových ploch; normály míří od středu (stínují se jako objem), uvnitř a dole jsou tmavší
+  const karty=[[],[],[]],kv=new T.Quaternion(),po=new T.Vector3(),nv=new T.Vector3(),eu=new T.Euler();
+  const koruna=(x,y,z,rx,ry,n,v,d,tm=1)=>{for(let i=0;i<n;i++){const u=nah(0,6.283),w=Math.acos(nah(-.9,1)),q=Math.pow(nah(.05,1),.45),nx=Math.sin(w)*Math.cos(u),ny=Math.cos(w),nz=Math.sin(w)*Math.sin(u);
+    karty[d].push([x+nx*rx*q,y+ny*ry*q,z+nz*rx*q,nx,ny*.75+.45,nz,v*nah(.75,1.3),tm*(.34+.4*q+.26*(ny*q+1)/2)*nah(.88,1.1)]);}};
+  const kmeny=new T.Group(),vetev=(a,b,r1,r2)=>{const s=new T.Vector3(...a),e=new T.Vector3(...b),l=s.distanceTo(e),m=new T.Mesh(new T.CylinderGeometry(r2,r1,l,8),mt.kmen);m.position.copy(s).lerp(e,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),e.sub(s).normalize());m.castShadow=true;kmeny.add(m);};
+  const strom=(x,z,v,d)=>{const nk=nah(-.12,.12)*v,hk=1.25*v;vetev([x,-.15,z],[x+nk,hk,z],.1*v,.065*v);koruna(x+nk,2.35*v,z,.62*v,.7*v,34,.5*v,d);
+    for(let i=0;i<5;i++){const u=i/5*6.283+nah(-.4,.4),q=nah(.5,.78)*v,y=nah(1.75,2.5)*v,bx=x+nk+Math.cos(u)*q,bz=z+Math.sin(u)*q;vetev([x+nk,hk*.96,z],[bx,y-.1*v,bz],.05*v,.018*v);koruna(bx,y,bz,nah(.42,.6)*v,nah(.34,.46)*v,24,.46*v,d);}};
+  for(const[x,z,v,d]of[[-4.6,-1.5,1.5,0],[5,-.5,1.7,1],[-5.4,-6.5,1.9,2],[5.6,-5,1.6,0],[-3.6,-10.4,1.8,1],[1.2,-11.8,2.1,2],[5.2,-10.4,1.9,0],[-8.5,-3,2,1],[9,-7.5,2.2,2],[-7.8,-11,2.3,0],[-6,4,1.8,1],[6.5,4,1.9,2]])strom(x,z,v,d);
+  for(let i=0;i<30;i++){const u=i/30*6.283,q=nah(20,34),x=Math.cos(u)*q,z=Math.sin(u)*q-3,y=nah(2.6,4.2);koruna(x,y,z,nah(2.2,3.4),nah(1.9,3),30,nah(1.9,2.7),i%3,.92);koruna(x,1,z,nah(2.6,3.6),1.2,16,1.9,(i+1)%3,.75);}
+  for(const[x,z]of[[-2.5,-.3],[2.4,-1.4],[-2.2,-5.3],[3.9,-3.4],[-1.9,-8.3],[1.7,-8.9],[3.9,-7.6],[-4.6,-4.6]]){koruna(x,.1,z,.4,.3,44,.25,(x>0?1:2));koruna(x+.35,.04,z+.2,.26,.2,22,.2,0);}
+  const os=new T.Vector3(0,0,1);
   karty.forEach((l,d)=>{ // jedna velká síť na druh listí
-    const P=[],N=[],U=[],I=[];l.forEach(([x,y,z,nx,ny,nz,v],i)=>{nv.set(nx,ny,nz).normalize();kv.setFromUnitVectors(os,nv);kv.multiply(new T.Quaternion().setFromAxisAngle(os,nah(0,6.28)));for(const[a,b]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]]){po.set(a*v,b*v,0).applyQuaternion(kv);P.push(x+po.x,y+po.y,z+po.z);N.push(nv.x,nv.y,nv.z);U.push(a+.5,b+.5);}const k=i*4;I.push(k,k+1,k+2,k,k+2,k+3,k,k+2,k+1,k,k+3,k+2);}); // obě strany zvlášť, ať rub listu nezčerná
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);const m=new T.Mesh(g,li[d]);m.castShadow=true;m.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:li[d].map,alphaTest:.45});sc.add(m);});
+    const P=[],N=[],U=[],C=[],I=[];l.forEach(([x,y,z,nx,ny,nz,v,t0],i)=>{nv.set(nx,ny,nz).normalize();kv.setFromEuler(eu.set(nah(0,6.28),nah(0,6.28),nah(0,6.28)));for(const[a,b]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]]){po.set(a*v,b*v,0).applyQuaternion(kv);P.push(x+po.x,y+po.y,z+po.z);N.push(nv.x,nv.y,nv.z);U.push(a+.5,b+.5);C.push(t0,t0,t0*.96);}const k=i*4;I.push(k,k+1,k+2,k,k+2,k+3,k,k+2,k+1,k,k+3,k+2);}); // obě strany zvlášť, ať rub listu nezčerná
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);const m=new T.Mesh(g,li[d]);m.castShadow=true;m.receiveShadow=true;m.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:li[d].map,alphaTest:.45});sc.add(m);});
   sc.add(kmeny);
-  // kameny a stébla
+  // kameny
   for(let i=0;i<22;i++){const g=new T.IcosahedronGeometry(nah(.07,.2),1),p=g.attributes.position;for(let k=0;k<p.count;k++){const q=.8+.35*Math.abs(Math.sin(p.getX(k)*31+p.getY(k)*47+p.getZ(k)*23));p.setXYZ(k,p.getX(k)*q,p.getY(k)*q*.65,p.getZ(k)*q);}g.computeVertexNormals();const m=new T.Mesh(g,M({color:new T.Color().setHSL(.1,.06,nah(.3,.46)),roughness:1,envMapIntensity:.35}));const s=i%2?1:-1;m.position.set(s*nah(1.5,4.4),-.06,nah(-9,1.5));m.castShadow=m.receiveShadow=true;if(Math.abs(m.position.x)>3.2||s<0&&m.position.z>-2||m.position.z<-7.6)sc.add(m);}
-  const st=tex(platno(128,128,(x,w,h)=>{for(let i=0;i<34;i++){const a=nah(20,108),b=a+nah(-22,22),v=nah(10,70);x.strokeStyle=`hsl(${nah(78,104)},42%,${nah(22,40)}%)`;x.lineWidth=nah(2,4);x.beginPath();x.moveTo(a,h);x.quadraticCurveTo(a,h-(h-v)*.6,b,v);x.stroke();}})),sg=new T.PlaneGeometry(.28,.2);sg.translate(0,.1,0);for(let i=0;i<4;i++)sg.attributes.normal.setXYZ(i,0,1,0);sg.setIndex([0,2,1,2,3,1,0,1,2,2,1,3]); // stébla se osvětlují jako zem pod nimi
-  const stm=new T.InstancedMesh(sg,new T.MeshStandardMaterial({map:st,alphaTest:.4,roughness:1,envMapIntensity:.9}),900);stm.receiveShadow=true;sc.add(stm);
   // míčky, stíny pod nimi, hůl, šipka
   const dul=tex(platno(256,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);for(let j=0;j<11;j++)for(let i=0;i<22;i++){const a=(i+(j%2)/2)*w/22,b=(j+.5)*h/11,g=x.createRadialGradient(a,b,0,a,b,5);g.addColorStop(0,'#555');g.addColorStop(1,'#fff');x.fillStyle=g;x.beginPath();x.arc(a,b,5,0,7);x.fill();}}),1,1,false);
   const stin=tex(platno(64,64,(x)=>{const g=x.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'rgba(0,0,0,.75)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);}));
@@ -243,7 +244,7 @@ function pripravit(){
   const hul=new T.Group(),hk=new T.Mesh(new T.BoxGeometry(.17,.045,.035),mt.kov),hd=new T.Mesh(new T.CylinderGeometry(.008,.01,.95,10),mt.kov),hr=new T.Mesh(new T.CylinderGeometry(.018,.014,.26,12),M({color:'#15171a',roughness:.8}));hk.position.set(0,.03,0);const nas=new T.Group();hd.position.set(0,.5,0);hr.position.set(0,1,0);nas.add(hd,hr);nas.position.set(-.06,0,0);nas.rotation.z=.5;hul.add(hk,nas); // násada se kloní stranou, ať je vidět na jamku
   const hz=new T.Group();hz.add(hul);hz.visible=false;sc.add(hz);hul.traverse(o=>{o.castShadow=false;});
   const sip=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.72,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,side:T.DoubleSide}));sip.visible=false;sip.frustumCulled=false;sc.add(sip);
-  G={r,sc,cam,sl,mt,mice,hz,hul,sip,stm,st0:0,cp:new T.Vector3(0,1,3),cl:new T.Vector3(0,0,-2),stin};
+  G={r,sc,cam,sl,mt,mice,hz,hul,sip,st0:0,cp:new T.Vector3(0,1,3),cl:new T.Vector3(0,0,-2),stin};
 }
 // ── stavba jedné jamky ──
 function geo(P,I,U,N){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));if(U)g.setAttribute('uv',new T.Float32BufferAttribute(U,2));if(N)g.setAttribute('normal',new T.Float32BufferAttribute(N,3));if(I)g.setIndex(I);if(!N)g.computeVertexNormals();return g;}
@@ -286,8 +287,6 @@ function stavJamku(k){
     const os1=new T.Mesh(new T.CylinderGeometry(.05,.05,.2,16),mt.kov);os1.rotation.x=Math.PI/2;lp.add(os1);lp.position.set(0,1.3,zz+.6);lp.traverse(o=>{o.castShadow=true;});g.add(lp);G.lop=lp;}
   if(J.jezdec){const o=ad(hranol(kvadr(0,0,J.jezdec[2],.16).map(q=>q.a),.006,.2,()=>0),new T.MeshStandardMaterial({color:'#a3261d',roughness:.5}));o.position.z=J.jezdec[0];G.jez=o;const ko=ad(new T.BoxGeometry(1.8,.006,.03),mt.kov,false);ko.position.set(0,.004,J.jezdec[0]);}
   G.sc.add(g);
-  // stébla trávy mimo dráhu
-  const ma=new T.Matrix4(),e=new T.Euler(),kv=new T.Quaternion(),mimo=(x,z)=>!J.r.some(q=>x>q[0]-.2&&x<q[2]+.2&&z>q[1]-.2&&z<q[3]+.2);let n=0;for(let i=0;i<4000&&n<900;i++){const x=nah(-4.2,5),z=nah(-9,1.6);if(!mimo(x,z))continue;e.set(0,nah(0,6.28),0);kv.setFromEuler(e);const s=nah(.6,1.5);ma.compose(new T.Vector3(x,-.1,z),kv,new T.Vector3(s,s*nah(.7,1.2),s));G.stm.setMatrixAt(n++,ma);}G.stm.count=n;G.stm.instanceMatrix.needsUpdate=true;
   const cx=J.r.reduce((a,q)=>a+q[0]+q[2],0)/J.r.length/2,cz=(Math.min(...J.r.map(q=>q[1]))+.5)/2;G.sl.target.position.set(cx,0,cz);G.sl.position.set(cx+5,9,cz+4.5);G.stred=[cx,cz];G.r.shadowMap.needsUpdate=true;G.st0=3;
 }
 function sipka(b){ // pruh na koberci ve směru míření
