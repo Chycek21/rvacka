@@ -5,7 +5,7 @@
 <title>Zvířecí závody</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="lib/dotyk.css?v=20">
+<link rel="stylesheet" href="lib/dotyk.css?v=21">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -16,14 +16,14 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch" class="kriz"><button id="tl" aria-label="Vlevo">◀</button><button id="tr" aria-label="Vpravo">▶</button><button id="tu" aria-label="Nahoru">▲</button><button id="td" aria-label="Dolů">▼</button><button id="tm">Menu</button><button id="tf">Krok</button></div>
-<script src="lib/pad.js?v=20"></script>
-<script src="lib/telo.js?v=20"></script>
+<script src="lib/pad.js?v=21"></script>
+<script src="lib/telo.js?v=21"></script>
 <script>const HRA={soubor:'zavody.html',a:'krok',b:'krok',skok:true,dokola:false,kriz:true,vic:1,pohyb:'telo'};</script>
-<script src="lib/zviratka.js?v=20"></script>
-<script src="lib/hry.js?v=20"></script>
-<script src="lib/profil.js?v=20"></script>
-<script src="lib/spojeni.js?v=20"></script>
-<script src="lib/jadro.js?v=20"></script>
+<script src="lib/zviratka.js?v=21"></script>
+<script src="lib/hry.js?v=21"></script>
+<script src="lib/profil.js?v=21"></script>
+<script src="lib/spojeni.js?v=21"></script>
+<script src="lib/jadro.js?v=21"></script>
 <script>
 'use strict';
 function buildSprites(){SPR={};}
@@ -41,7 +41,7 @@ TUNES.beh={sp:5,a:[],b:TUNES.title.b};
 // disc 0 semafor: na zelenou běž, na červenou stůj. disc 1 vajíčko: dones ho na lžíci do cíle.
 let disc=0,posl=0,DELKA=store.get('zavody.delka',1),OBT=store.get('zavody.obt',0);
 let bez=[],sv=0,svT=0,cas=0,prvni=0,poradi=0,vitr=0,parts=[];
-const L=()=>[50,80,120][DELKA]*(disc?.3:1);
+const L=()=>[100,160,240][DELKA]*(disc?.3:1);
 const jede=(d,m)=>()=>{posl=sel;disc=d;startPick(m,()=>startGame(m));};
 const PAGES={
   main:()=>[
@@ -79,7 +79,7 @@ function telo(i,d){
   const b=mode?bez.find(q=>q.i===i&&!q.pc):bez[0];if(!b||!d||!Array.isArray(d.n)||!isFinite(d.k+d.m+d.n[0]+d.n[1]))return;
   if(b.k===null||d.k<b.k)b.k=d.k;krok(b,d.k-b.k);b.k=d.k;b.m=d.m;b.n=d.n;b.tel=tick;
 }
-function chyba(b){b.stop=95;b.v=0;b.x=Math.max(0,b.x-L()*.1);b.chyb++;rekni(b,'Pohyb! Zpátky');sfx.chyba();if(!b.pc)buzz(b.i,300);}
+function chyba(b){b.stop=95;b.v=0;b.x=Math.max(0,b.x-L()*.06);b.chyb++;rekni(b,'Pohyb! Zpátky');sfx.chyba();if(!b.pc)buzz(b.i,300);}
 const rekni=(b,s)=>{b.hlas=s;b.hT=80;};
 function semafor(){
   if(--svT>0)return;
@@ -126,7 +126,7 @@ function step(){
     if(b.x>=L()){b.cil=cas;b.por=++poradi;rekni(b,b.por+'. místo');sfx.cil();if(!b.pc)buzz(b.i,[60,40,60]);if(!prvni)prvni=cas;konfety(b.por===1?40:12,bodX(L()),bodY(bez.indexOf(b)));}
   }
   const lidi=bez.filter(b=>!b.pc);
-  if(lidi.every(b=>b.cil)||prvni&&cas-prvni>1500||cas>12000)konec();
+  if(lidi.every(b=>b.cil)||prvni&&cas-prvni>2400||cas>24000)konec();
 }
 function konfety(n,x,y){for(let i=0;i<n;i++)parts.push({x:x+rnd(-8,8),y:y-20,vx:rnd(-1.4,1.4),vy:rnd(-2.2,0),g:.05,t:rnd(50,110)|0,col:['#ffe45c','#ff7a5c','#5fd46a','#4a8cf0','#ff9cc8'][i%5],s:rnd(2,4)});}
 function konec(){

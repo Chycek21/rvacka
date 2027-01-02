@@ -5,7 +5,7 @@
 <title>Prak a plechovky</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="lib/dotyk.css?v=20">
+<link rel="stylesheet" href="lib/dotyk.css?v=21">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -16,13 +16,13 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch" class="kriz"><button id="tl" aria-label="Vlevo">◀</button><button id="tr" aria-label="Vpravo">▶</button><button id="tu" aria-label="Nahoru">▲</button><button id="td" aria-label="Dolů">▼</button><button id="tm">Menu</button><button id="tf">Prak</button></div>
-<script src="lib/pad.js?v=20"></script>
+<script src="lib/pad.js?v=21"></script>
 <script>const HRA={soubor:'prak.html',a:'natáhni',b:'natáhni',skok:true,dokola:false,kriz:true,vic:1,pohyb:'luk'};</script>
-<script src="lib/zviratka.js?v=20"></script>
-<script src="lib/hry.js?v=20"></script>
-<script src="lib/profil.js?v=20"></script>
-<script src="lib/spojeni.js?v=20"></script>
-<script src="lib/jadro.js?v=20"></script>
+<script src="lib/zviratka.js?v=21"></script>
+<script src="lib/hry.js?v=21"></script>
+<script src="lib/profil.js?v=21"></script>
+<script src="lib/spojeni.js?v=21"></script>
+<script src="lib/jadro.js?v=21"></script>
 <script>
 'use strict';
 function buildSprites(){SPR={};PL={};}
@@ -55,15 +55,17 @@ const SEST=[
 const PW=17,PH=22,BODU=[1,3,2,1];
 function postav(n){ // vrátí {po: poličky, pl: plechovky} v souřadnicích vůči středu stojanu
   const po=[],pl=[];
-  SEST[n].forEach(([x,y,w,rady,mv],i)=>{po.push({x,y,w,mv:mv||0,o:0});rady.forEach((q,j)=>{[...q].forEach((z,k)=>{const d='ogpb'.indexOf(z);if(d<0)return;const bx=x+(k-(q.length-1)/2)*PW;pl.push({bx,x:bx,y:y-PH/2-j*PH,d,po:i,zem:j===0,st:0,r:0,vx:0,vy:0,vr:0,z:1,tr:0,kdo:0,pad:0});});});});
-  return{po,pl};
+  SEST[n].forEach(([x,y,w,rady,mv],i)=>{po.push({x,y,w,mv:mv||0,o:0});rady.forEach((q,j)=>{[...q].forEach((z,k)=>{let d='ogpb'.indexOf(z);if(d<0)return;if(!d&&n>1&&((n*7+j*5+k*11)%13)<[0,2,4][OBT])d=2; // těžší obtížnost má víc plných
+      const bx=x+(k-(q.length-1)/2)*PW;pl.push({bx,x:bx,y:y-PH/2-j*PH,d,po:i,zem:j===0,st:0,r:0,vx:0,vy:0,vr:0,z:1,tr:0,kdo:0,pad:0});});});});
+  const pul=Math.max(...SEST[n].map(q=>Math.abs(q[0])+q[2]/2+Math.abs(q[4]||0))),vule=Math.max(0,Math.min(70,(disc?W/2:X0()/2)/pom()-pul-3));
+  return{po,pl,bok:0,vule,n};
 }
 
 // ───────── Stav ─────────
 // disc 0 sestavy: každý má svůj stojan se stejnou sestavou. disc 1 na čas: minuta a půl, všichni střílí do jednoho stojanu.
 let disc=0,posl=0,OBT=store.get('prak.obt',0),KOL=store.get('prak.kol',5);
 let st=[],sto=[],kolo=0,sub='mir',t=0,zbyva=0,parts=[],poradiS=0,PL={};
-const TY=134,X0=()=>W/players.length,pom=()=>disc?1.35:[1.35,1.25,1,.78][players.length-1],KAM=()=>[5,4,3][OBT];
+const TY=134,X0=()=>W/players.length,pom=()=>disc?1.35:[1.35,1.25,1,.78][players.length-1],KAM=()=>[4,3,3][OBT];
 const CAS=()=>disc?5400:2700,kterou=()=>Math.min(SEST.length-1,Math.floor(kolo*SEST.length/KOL+(KOL<10?.6:0)));
 const jede=(d,m)=>()=>{posl=sel;disc=d;startPick(m,()=>startGame(m));};
 const PAGES={
@@ -90,8 +92,9 @@ function startGame(m){
   st=players.map(p=>({i:p.i,X:X0()*(p.i+.5),x:0,y:0,cx:0,cy:0,tah:0,drz:false,dT:0,sip:null,zb:KAM(),b:0,ceka:0,hl:'',hT:0,btn:false,mob:-99,hot:false}));
   kolo=0;parts=[];poradiS=0;sfx.start();state='play';phase='ready';pt=110;banner=disc?'Minuta a půl na plechovky!':'Sestav: '+KOL+', kamenů: '+KAM();play(null);noveKolo();drawBg();
 }
+const jezdi=q=>[0,.45,.8][OBT]*q.vule;
 function noveKolo(){sub='mir';t=0;zbyva=CAS();for(const s of st){s.zb=KAM();s.sip=null;s.hot=false;}
-  sto=disc?[{X:W/2,...postav(poradiS++%SEST.length)}]:st.map(s=>({X:s.X,...postav(kterou())}));}
+  sto=disc?[{X:W/2,...postav(poradiS++%SEST.length)}]:st.map(s=>({X:s.X,...postav(kterou())}));const b=rnd(.35,1)*(Math.random()<.5?-1:1);for(const q of sto)q.posun=b;}
 const stojan=s=>sto[disc?0:st.indexOf(s)];
 // ───────── Natahování a výstřel ─────────
 const smi=s=>phase==='play'&&sub==='mir'&&!s.sip&&s.ceka<=0&&(disc||s.zb>0&&!s.hot);
@@ -100,7 +103,7 @@ function mir(s,x,y){const w=X0()/2-4;s.cx=disc?Math.max(4-s.X,Math.min(W-4-s.X,x
 function luk(i,q){
   const s=mode?st.find(a=>a.i===i):st[0];if(!s||!Array.isArray(q)||!q.slice(0,3).every(isFinite))return;
   s.mob=tick;if(!smi(s)){s.drz=false;s.tah=0;return;}
-  const k=[3.4,4.3,5.2][OBT]*(disc?1.5:pom()/1.25);mir(s,q[0]*k,-q[1]*k);if(!s.drz){s.drz=true;s.dT=0;s.x=s.y=0;sfx.tah();}
+  const k=[4,5,6][OBT]*(disc?1.5:pom()/1.25);mir(s,q[0]*k,-q[1]*k);if(!s.drz){s.drz=true;s.dT=0;s.x=s.y=0;sfx.tah();}
   s.tah=Math.max(0,Math.min(1,q[2]));if(q[3]){s.x=s.cx;s.y=s.cy;pust(s);}
 }
 function pust(s){
@@ -109,7 +112,7 @@ function pust(s){
   const v=vlna(s),x=s.X+s.x+v[0],y=TY+s.y+v[1]+Math.pow(1-d,1.3)*80*pom();
   s.sip={t:0,T:Math.round(17+(1-d)*16),x,y,ob:8+(1-d)*24,d};if(!disc)s.zb--;s.cx=s.cy=0;sfx.pust();if(pads.length)buzz(s.i,40);
 }
-const vlna=s=>{const a=Math.min(9,.5+Math.max(0,s.dT-210)/60*[.7,1.5,2.5][OBT])*pom();return[Math.sin(tick/17+s.i)*a,Math.cos(tick/23+s.i*2)*a];}; // kdo drží dlouho, tomu se ruka chvěje
+const vlna=s=>{const a=Math.min(12,[1.2,2.4,3.8][OBT]+Math.max(0,s.dT-150)/60*[1,2,3.2][OBT])*pom();return[Math.sin(tick/17+s.i)*a,Math.cos(tick/23+s.i*2)*a];}; // kdo drží dlouho, tomu se ruka chvěje
 const rekni=(s,x)=>{s.hl=x;s.hT=75;};
 // ───────── Plechovky ─────────
 function srazit(q,p,vx,vy,kdo){ // plechovka vyletí a připíše se tomu, kdo ránu začal
@@ -122,7 +125,7 @@ function vybuch(q,p){
   for(const o of q.pl)if(!o.st){const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy);if(d<42)srazit(q,o,dx/(d||1)*rnd(1.8,3),dy/(d||1)*2-1.6,p.kdo);}
 }
 function plechy(q){
-  for(const p of q.po){p.o=p.mv?Math.sin(tick/[85,65,48][OBT])*p.mv:0;}
+  for(const p of q.po){const j=jezdi(q);p.o=(p.mv?Math.sin(tick/[85,65,48][OBT])*p.mv:0)+q.posun*(q.vule-j)+Math.sin(tick/[90,75,60][OBT])*j;}
   const stoji=q.pl.filter(p=>!p.st);
   for(const p of stoji){p.x=p.bx+q.po[p.po].o;if(p.tr>0)p.tr--;
     if(p.zem)continue; // drží ji, co je pod ní: těžiště musí být nad oporou
@@ -132,13 +135,13 @@ function plechy(q){
   for(const p of q.pl)if(p.st===1){
     if(p.bum&&--p.bum===0){vybuch(q,p);p.st=2;continue;}
     p.stari=(p.stari||0)+1;p.vy+=.13;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.z=Math.max(.72,p.z-.006);
-    if(p.stari<16&&Math.abs(p.vx)>.8)for(const o of stoji)if(!o.st&&o.d!==2&&(o.x-p.x)*p.vx>0&&Math.abs(o.x-p.x)<PW*.95&&Math.abs(o.y-p.y)<PH*.7){srazit(q,o,p.vx*.72,p.vy*.4-.5,p.kdo);p.vx*=.55;}
+    if(p.stari<16&&Math.abs(p.vx)>1)for(const o of stoji)if(!o.st&&o.d!==2&&(o.x-p.x)*p.vx>0&&Math.abs(o.x-p.x)<PW*.95&&Math.abs(o.y-p.y)<PH*.7){srazit(q,o,p.vx*.62,p.vy*.4-.5,p.kdo);p.vx*=.55;}
     if(p.y>100){if(Math.abs(p.vy)>1.2){p.y=100;p.vy*=-.35;p.vx*=.6;p.vr*=.5;if(Math.random()<.3)sfx.cink();}else{p.st=2;p.y=100;p.r=Math.PI/2;}}
   }
 }
 function dopad(s){
   const a=s.sip,q=stojan(s),k=pom();s.sip=null;s.ceka=disc?14:22;s.ran=0;q.kdo=s.i;
-  const x=(a.x-q.X)/k,y=(a.y-TY)/k,o=[5.5,3.5,2][OBT];
+  const x=(a.x-q.X)/k,y=(a.y-TY)/k,o=[2.5,.5,-1][OBT];
   const tr=q.pl.filter(p=>!p.st&&Math.abs(p.x-x)<PW/2+o&&Math.abs(p.y-y)<PH/2+o).sort((m,n)=>Math.hypot(m.x-x,m.y-y)-Math.hypot(n.x-x,n.y-y)).slice(0,2);
   if(!tr.length){sfx.vedle();rekni(s,'Vedle');return;}
   for(const p of tr){if(p.d===2&&a.d<.8){p.tr=14;sfx.dunk();rekni(s,'Plná! Natáhni naplno');continue;}
@@ -170,7 +173,7 @@ function step(){
   }
   if(sub==='mir'){
     zbyva--;
-    if(disc){const q=sto[0];if(q.pl.every(p=>p.st)&&klid(q)){sfx.cisto();sto=[{X:W/2,...postav(poradiS++%SEST.length)}];}
+    if(disc){const q=sto[0];if(q.pl.every(p=>p.st)&&klid(q)){sfx.cisto();sto=[{X:W/2,...postav(poradiS++%SEST.length),posun:rnd(-1,1)}];}
       if(zbyva<=0&&st.every(s=>!s.sip)){sub='soucet';t=0;for(const s of st)s.drz=false;}}
     else{
       for(const s of st){const q=stojan(s);if(!s.hot&&!s.sip&&!(s.pocit>0)&&q.pl.every(p=>p.st)){s.hot=true;const n=s.zb*2;s.b+=n;rekni(s,n?'Čisto! +'+n:'Čisto!');sfx.cisto();konfety(16,s.X);}}

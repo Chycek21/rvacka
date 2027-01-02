@@ -5,7 +5,7 @@
 <title>Bowling</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="lib/dotyk.css?v=20">
+<link rel="stylesheet" href="lib/dotyk.css?v=21">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -17,14 +17,14 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch" class="dolu"><button id="tl" aria-label="Vlevo">◀</button><button id="td">Místo<br>směr</button><button id="tr" aria-label="Vpravo">▶</button><button id="tm">Menu</button><button id="tf">Hod</button></div>
-<script src="lib/pad.js?v=20"></script>
-<script src="lib/pohyb.js?v=20"></script>
+<script src="lib/pad.js?v=21"></script>
+<script src="lib/pohyb.js?v=21"></script>
 <script>const HRA={soubor:'bowling.html',a:'hod',b:'hod',skok:true,dokola:false,vic:1,pohyb:true};</script>
-<script src="lib/zviratka.js?v=20"></script>
-<script src="lib/hry.js?v=20"></script>
-<script src="lib/profil.js?v=20"></script>
-<script src="lib/spojeni.js?v=20"></script>
-<script src="lib/jadro.js?v=20"></script>
+<script src="lib/zviratka.js?v=21"></script>
+<script src="lib/hry.js?v=21"></script>
+<script src="lib/profil.js?v=21"></script>
+<script src="lib/spojeni.js?v=21"></script>
+<script src="lib/jadro.js?v=21"></script>
 <script>
 'use strict';
 // ───────── Dráha (v metrech; kvůli přehlednosti je kratší než skutečná) ─────────
@@ -181,19 +181,12 @@ function sim(dt){
 }
 
 // ───────── Počítání bodů ─────────
-function body(p){ // vrací součet po kolech; null = čeká se na další hod
-  const r=p.r,f=[],z=[];r.forEach(q=>{z.push(f.length);for(const n of q)f.push(n);});
-  let s=0;const o=[];
-  for(let i=0;i<r.length;i++){const q=r[i],a=z[i];
-    if(i===KOL-1){const h=q[0]+(q[1]||0)>=10;if(q.length<(h?3:2)){o.push(null);break;}s+=q.reduce((a,b)=>a+b,0);}
-    else if(q[0]===10){if(f.length<a+3){o.push(null);break;}s+=10+f[a+1]+f[a+2];}
-    else if(q.length<2){o.push(null);break;}
-    else if(q[0]+q[1]===10){if(f.length<a+3){o.push(null);break;}s+=10+f[a+2];}
-    else s+=q[0]+q[1];
-    o.push(s);}
-  return o;
+// shozené kuželky se přičtou hned; strike a spare se pak doplní o další hody (dva, nebo jeden)
+function soucet(p){
+  const f=p.r.flat();let s=0,i=0;
+  p.r.forEach((q,k)=>{const n=q.reduce((a,b)=>a+b,0);s+=n;if(k<KOL-1&&n===10)for(let j=0;j<(q.length===1?2:1);j++)s+=f[i+q.length+j]||0;i+=q.length;});
+  return s;
 }
-const soucet=p=>{const b=body(p).filter(v=>v!==null);return b.length?b[b.length-1]:0;};
 const srazeno=p=>p.r.reduce((a,q)=>a+q.reduce((c,d)=>c+d,0),0);
 function vyhodnot(){
   if(mode===3){const n=stalo-kz.filter(k=>!k.s).length;if(n===10){trn.t[0]='Všechny!';trn.b=3;sfx.strike();konfety(40);}else{if(trn.b>1)sfx.body();else sfx.ok();}
@@ -401,8 +394,8 @@ function showGame(s){
   parts=s.T.map(a=>({x:a[0],y:a[1],s:a[2],col:a[3]}));
 }
 startHra();toTitle();
-window.rvacka={show,wake,snapshot,step,body,hod,get s(){return{mine,code,phoneMsg,pads,state,phase,mode,tick,players,kdo,sub,K,kz,KOL,mx,ma,S,picks,naRade:naRade(),zpr,drahy}},
-  go(m,n){KOL=n||10;if(m===2&&np===3)np=4;startGame(m);phase='play';banner='';},test(r,n){KOL=n;return body({r});}};
+window.rvacka={show,wake,snapshot,step,soucet,hod,get s(){return{mine,code,phoneMsg,pads,state,phase,mode,tick,players,kdo,sub,K,kz,KOL,mx,ma,S,picks,naRade:naRade(),zpr,drahy}},
+  go(m,n){KOL=n||10;if(m===2&&np===3)np=4;startGame(m);phase='play';banner='';},test(r,n){KOL=n;return soucet({r});}};
 </script>
 </body>
 </html>

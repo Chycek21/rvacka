@@ -5,7 +5,7 @@
 <title>Lukostřelba</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="lib/dotyk.css?v=20">
+<link rel="stylesheet" href="lib/dotyk.css?v=21">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 "Trebuchet MS",system-ui,sans-serif}
@@ -16,13 +16,13 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="bg"></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch" class="kriz"><button id="tl" aria-label="Vlevo">◀</button><button id="tr" aria-label="Vpravo">▶</button><button id="tu" aria-label="Nahoru">▲</button><button id="td" aria-label="Dolů">▼</button><button id="tm">Menu</button><button id="tf">Luk</button></div>
-<script src="lib/pad.js?v=20"></script>
+<script src="lib/pad.js?v=21"></script>
 <script>const HRA={soubor:'lukostrelba.html',a:'natáhni',b:'natáhni',skok:true,dokola:false,kriz:true,vic:1,pohyb:'luk'};</script>
-<script src="lib/zviratka.js?v=20"></script>
-<script src="lib/hry.js?v=20"></script>
-<script src="lib/profil.js?v=20"></script>
-<script src="lib/spojeni.js?v=20"></script>
-<script src="lib/jadro.js?v=20"></script>
+<script src="lib/zviratka.js?v=21"></script>
+<script src="lib/hry.js?v=21"></script>
+<script src="lib/profil.js?v=21"></script>
+<script src="lib/spojeni.js?v=21"></script>
+<script src="lib/jadro.js?v=21"></script>
 <script>
 'use strict';
 function buildSprites(){SPR={};}
@@ -40,7 +40,7 @@ const TUNES={title:{sp:7,a:[62,0,69,0,67,65,64,0,62,0,65,0,69,0,0,0,74,0,72,70,6
 // disc 0 terče: každý má svůj, tři kola po třech šípech. disc 1 balónky: minuta, střílí všichni najednou.
 let disc=0,posl=0,OBT=store.get('luk.obt',0),KOL=3,SIPU=3;
 let st=[],bal=[],kolo=0,sub='mir',t=0,zbyva=0,vitr=0,parts=[];
-const TY=134,X0=()=>W/players.length,cara=()=>Math.min(74,X0()*.4),pom=()=>disc?1:cara()/74,R=()=>cara()*[1,.8,.62][kolo];
+const TY=134,X0=()=>W/players.length,cara=()=>Math.min(62,X0()*.34),pom=()=>disc?1:cara()/74,R=()=>cara()*[1,.8,.62][kolo];
 const CAS=()=>disc?3600:2700;
 const jede=(d,m)=>()=>{posl=sel;disc=d;startPick(m,()=>startGame(m));};
 const PAGES={
@@ -66,7 +66,12 @@ function startGame(m){
   st=players.map(p=>({i:p.i,X:X0()*(p.i+.5),x:0,y:0,cx:0,cy:0,tah:0,drz:false,dT:0,sip:null,zb:SIPU,b:0,zas:[],ceka:0,hl:'',hT:0,btn:false,mob:-99}));
   kolo=0;bal=[];parts=[];vitr=0;sfx.start();state='play';phase='ready';pt=110;banner=disc?'Minuta na balónky!':'3 kola po 3 šípech';play(null);noveKolo();drawBg();
 }
-function noveKolo(){sub='mir';t=0;zbyva=CAS();vitr=OBT&&!disc?rnd(-1,1):0;for(const s of st){s.zb=SIPU;s.zas=[];s.sip=null;}}
+// terč není přesně za křížkem: pokaždé stojí jinde a v dalších kolech jezdí, všem hráčům stejně
+let kam=[0,0];
+function terce(){if(disc)return;const rx=Math.max(4,Math.min(95,X0()/2-R()*1.1-3)),j=kolo-(OBT?0:1),v=j>0?[0,.55,.9,1.3][Math.min(3,j+(OBT>1?1:0))]:OBT>1?.5:0;
+  for(const s of st){s.tx=Math.max(-rx,Math.min(rx,kam[0]*rx+(v?Math.sin(tick/58*(.7+v*.5))*rx*Math.min(1,v):0)));s.ty=kam[1]*14+(v>1?Math.cos(tick/47)*9:0);}}
+const novyCil=()=>{kam=[(Math.random()<.5?-1:1)*rnd(.45,1),rnd(-1,1)];};
+function noveKolo(){novyCil();sub='mir';t=0;zbyva=CAS();vitr=OBT&&!disc?rnd(-1,1):0;for(const s of st){s.zb=SIPU;s.zas=[];s.sip=null;}}
 // ───────── Natahování a výstřel ─────────
 const smi=s=>phase==='play'&&sub==='mir'&&!s.sip&&s.ceka<=0&&(disc||s.zb>0);
 function mir(s,x,y){const w=X0()/2-4;s.cx=disc?Math.max(4-s.X,Math.min(W-4-s.X,x)):Math.max(-w,Math.min(w,x));s.cy=Math.max(-TY+28,Math.min(86,y));}
@@ -74,7 +79,7 @@ function mir(s,x,y){const w=X0()/2-4;s.cx=disc?Math.max(4-s.X,Math.min(W-4-s.X,x
 function luk(i,q){
   const s=mode?st.find(a=>a.i===i):st[0];if(!s||!Array.isArray(q)||!q.slice(0,3).every(isFinite))return;
   s.mob=tick;if(!smi(s)){s.drz=false;s.tah=0;return;}
-  const k=disc?[5,6,7][OBT]:[3.2,4.2,5.2][OBT]*pom();mir(s,q[0]*k,-q[1]*k);if(!s.drz){s.drz=true;s.dT=0;s.x=s.y=0;sfx.tah();}
+  const k=disc?[5,6,7][OBT]:[3.8,4.8,5.8][OBT]*pom();mir(s,q[0]*k,-q[1]*k);if(!s.drz){s.drz=true;s.dT=0;s.x=s.y=0;sfx.tah();}
   s.tah=Math.max(0,Math.min(1,q[2]));if(q[3]){s.x=s.cx;s.y=s.cy;pust(s);}
 }
 function pust(s){
@@ -83,31 +88,31 @@ function pust(s){
   const k=pom(),v=vlna(s),x=s.X+s.x+v[0]+vitr*[0,11,20][OBT]*k*(1+kolo*.4),y=TY+s.y+v[1]+Math.pow(1-d,1.3)*80*k;
   s.sip={t:0,T:Math.round(24+(1-d)*18+(disc?0:kolo*5)),x,y,ob:10+(1-d)*26};if(!disc)s.zb--;s.cx=s.cy=0;sfx.pust();if(pads.length)buzz(s.i,40);
 }
-const vlna=s=>{const a=Math.min(9,.5+Math.max(0,s.dT-210)/60*[.7,1.5,2.5][OBT])*pom();return[Math.sin(tick/17+s.i)*a,Math.cos(tick/23+s.i*2)*a];}; // kdo drží dlouho, tomu se ruka chvěje
+const vlna=s=>{const a=Math.min(12,[1.2,2.4,3.8][OBT]+Math.max(0,s.dT-150)/60*[1,2,3.2][OBT])*pom();return[Math.sin(tick/17+s.i)*a,Math.cos(tick/23+s.i*2)*a];}; // kdo drží dlouho, tomu se ruka chvěje
 const rekni=(s,x)=>{s.hl=x;s.hT=75;};
 function dopad(s){
   const a=s.sip;s.sip=null;s.ceka=disc?16:26;
   if(disc){
-    const tr=bal.filter(b=>Math.hypot(b.x-a.x,(b.y-a.y)*.85)<b.r*[1.35,1.15,1][OBT]).sort((p,q)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y))[0];
+    const tr=bal.filter(b=>Math.hypot(b.x-a.x,(b.y-a.y)*.85)<b.r*[1.1,.95,.85][OBT]).sort((p,q)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y))[0];
     if(!tr){sfx.vedle();return;}
     const n=[1,2,5][tr.d];s.b+=n;bal=bal.filter(b=>b!==tr);rekni(s,'+'+n);if(tr.d===2)sfx.zlaty();else sfx.prask();
     for(let i=0;i<12;i++)parts.push({x:tr.x,y:tr.y,vx:rnd(-2,2),vy:rnd(-2,1.4),g:.06,t:rnd(20,45)|0,col:tr.col,s:rnd(2,4)});return;}
-  const d=Math.hypot(a.x-s.X,a.y-TY),n=d<R()?10-Math.floor(d/R()*10):0;s.zas.push({x:(a.x-s.X)/R(),y:(a.y-TY)/R(),n});s.b+=n;
-  if(n===10){sfx.stred();rekni(s,'Deset!');konfety(20,s.X);}else if(n){sfx.zasah();rekni(s,'+'+n);}else{sfx.vedle();rekni(s,a.y>TY+R()?'Krátké':'Vedle');}
+  const X=s.X+s.tx,Y=TY+s.ty,d=Math.hypot(a.x-X,a.y-Y),n=d<R()?10-Math.floor(d/R()*10):0;s.zas.push({x:(a.x-X)/R(),y:(a.y-Y)/R(),n});s.b+=n;
+  if(n===10){sfx.stred();rekni(s,'Deset!');konfety(20,s.X);}else if(n){sfx.zasah();rekni(s,'+'+n);}else{sfx.vedle();rekni(s,a.y>Y+R()?'Krátké':'Vedle');}
 }
 function konfety(n,x){for(let i=0;i<n;i++)parts.push({x:x+rnd(-40,40),y:rnd(-20,30),vx:rnd(-.6,.6),vy:rnd(.6,1.8),t:rnd(70,140)|0,col:['#ffe45c','#ff7a5c','#5fd46a','#4a8cf0','#ff9cc8'][i%5],s:rnd(2,4)});}
 function balonky(){
   const ob=[52,42,34][OBT]/(1+st.length*.22);if(tick%Math.round(ob)===0&&bal.length<26){const q=Math.random(),d=q<.08?2:q<.36?1:0;
-    bal.push({x:rnd(24,W-24),y:236,px:0,py:236,vy:rnd(.45,.8)*[1,1.25,1.6][OBT]*[1,1.25,1.7][d],f:rnd(0,6),r:[13,9,10][d],d,col:d===2?'#ffd23e':['#ff5a5a','#4aa3ff','#5fd46a','#ff8ad0','#b07aff'][Math.random()*5|0]});}
+    bal.push({x:rnd(24,W-24),y:236,px:0,py:236,vy:rnd(.45,.8)*[1.15,1.5,1.95][OBT]*[1,1.25,1.7][d],f:rnd(0,6),r:[13,9,10][d],d,col:d===2?'#ffd23e':['#ff5a5a','#4aa3ff','#5fd46a','#ff8ad0','#b07aff'][Math.random()*5|0]});}
   for(const b of bal){b.px=b.x;b.py=b.y;b.y-=b.vy;b.x+=Math.sin(tick/40+b.f)*.25;}bal=bal.filter(b=>b.y>-24);
 }
 function step(){
   if(commonStep())return;
   for(const q of parts){q.x+=q.vx;q.y+=q.vy;q.vy+=q.g||0;q.t--;}parts=parts.filter(q=>q.t>0);
   for(const s of st){if(s.hT>0)s.hT--;if(s.ceka>0)s.ceka--;}
-  if(phase==='ready'){if(--pt<=0){phase='play';banner='';for(const s of st)s.btn=true;if(host)number();}return;}
+  if(phase==='ready'){terce();if(--pt<=0){phase='play';banner='';for(const s of st)s.btn=true;if(host)number();}return;}
   if(phase==='end'){if(--pt<=0||(pt<330&&nav.go))toMenu();return;}
-  t++;if(disc)balonky();
+  t++;if(disc)balonky();else terce();
   for(const s of st){
     const q=inp[s.i],f=!!(q.f||q.t);
     if(tick-s.mob>30){ // ovladač nebo klávesy: šipky míří, držení natahuje
@@ -169,7 +174,7 @@ function letici(s,a){const q=s.sip;if(!q)return;const f=u=>{const x0=s.X,y0=222;
 function render(a){
   if(commonRender())return;
   if(disc)for(const b of bal)balon(b,a);
-  else for(const s of st){terc(s.X,TY,R());for(const q of s.zas)if(q.y*R()<100)zapich(s.X+q.x*R(),TY+q.y*R(),TRICKA[s.i],Math.max(.55,pom()*.9));}
+  else for(const s of st){const X=s.X+(s.tx||0),Y=TY+(s.ty||0);terc(X,Y,R());for(const q of s.zas)if(q.y*R()<100)zapich(X+q.x*R(),Y+q.y*R(),TRICKA[s.i],Math.max(.55,pom()*.9));}
   if(!disc)for(let i=1;i<st.length;i++)rect(i*X0()-.5,44,1,H,'#ffffff50');
   for(const q of parts)rect(q.x,q.y,q.s,q.s,q.col);
   for(const s of st)lucek(s);for(const s of st)letici(s,a);if(phase!=='end')for(const s of st)krizek(s);
@@ -192,11 +197,11 @@ function drawMenu(){
   text('Lukostřelba',W/2,40,'#ffe45c',4,'c');drawItems();drawFoot(256);
 }
 // ───────── Přenos obrazu ─────────
-function snapGame(){return{A:st.map(s=>[s.i,R1(s.x),R1(s.y),Math.round(s.tah*100)/100,B1(s.drz),s.dT,s.zb,s.b,s.sip?[s.sip.t,s.sip.T,R1(s.sip.x),R1(s.sip.y),R1(s.sip.ob)]:0,s.zas.map(q=>[Math.round(q.x*100)/100,Math.round(q.y*100)/100]),s.hT>0?s.hl:'',s.hT]),
+function snapGame(){return{A:st.map(s=>[s.i,R1(s.x),R1(s.y),Math.round(s.tah*100)/100,B1(s.drz),s.dT,s.zb,s.b,s.sip?[s.sip.t,s.sip.T,R1(s.sip.x),R1(s.sip.y),R1(s.sip.ob)]:0,s.zas.map(q=>[Math.round(q.x*100)/100,Math.round(q.y*100)/100]),s.hT>0?s.hl:'',s.hT,R1(s.tx||0),R1(s.ty||0)]),
   B:bal.map(b=>[R1(b.x),R1(b.y),b.r,b.d,b.col]),C:[disc,kolo,sub,zbyva,Math.round(vitr*100)/100,OBT],T:parts.slice(0,50).map(q=>[R1(q.x),R1(q.y),R1(q.s),q.col])};}
 function showGame(s){
   [disc,kolo,sub,zbyva,vitr,OBT]=s.C;players=s.A.map(a=>({i:a[0]}));
-  st=s.A.map(a=>({i:a[0],X:X0()*(a[0]+.5),x:a[1],y:a[2],tah:a[3],drz:!!a[4],dT:a[5],zb:a[6],b:a[7],sip:a[8]?{t:a[8][0],T:a[8][1],x:a[8][2],y:a[8][3],ob:a[8][4]}:null,zas:a[9].map(q=>({x:q[0],y:q[1]})),hl:a[10],hT:a[11]}));
+  st=s.A.map(a=>({i:a[0],X:X0()*(a[0]+.5),x:a[1],y:a[2],tah:a[3],drz:!!a[4],dT:a[5],zb:a[6],b:a[7],sip:a[8]?{t:a[8][0],T:a[8][1],x:a[8][2],y:a[8][3],ob:a[8][4]}:null,zas:a[9].map(q=>({x:q[0],y:q[1]})),hl:a[10],hT:a[11],tx:a[12],ty:a[13]}));
   bal=s.B.map(b=>({x:b[0],y:b[1],px:b[0],py:b[1],r:b[2],d:b[3],col:b[4]}));parts=s.T.map(a=>({x:a[0],y:a[1],s:a[2],col:a[3]}));
 }
 startHra();toTitle();
