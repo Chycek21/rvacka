@@ -11,6 +11,7 @@
 - **Lukostřelba** (mobil je šíp na tětivě, terče nebo balónky): https://chycek21.github.io/hry/lukostrelba.html
 - **Prak a plechovky** (ovládá se jako luk, 12 sestav): https://chycek21.github.io/hry/prak.html
 - **Minigolf** (realistické 3D, 9 jamek, mobil je hůl): https://chycek21.github.io/hry/minigolf.html
+- **Petanque** (realistické 3D, 1–4 hráči): https://chycek21.github.io/hry/petanque.html
 
 Společný základ her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
 
@@ -39,4 +40,4 @@ Nastavení → Trénink hodů. Po každém hodu je vidět směr, síla, faleš a
 
 Hráči si k míčku doběhnou sami, hraje se načasováním švihu (`lib/raketa.js`). Ve čtyřhře má každý svoji čtvrtinu kurtu. Síla se počítá vůči obvyklému švihu hráče (`rvacka.svih` v mobilu), směr vůči televizi, který se srovná tlačítkem na začátku.
 
-Minigolf používá knihovnu [three.js](https://threejs.org) r152 (licence MIT, `lib/three.min.js`). Textury i zvuky se počítají přímo v prohlížeči.
+Minigolf a petanque mají společný 3D základ v `lib/svet3d.js` a používají knihovnu [three.js](https://threejs.org) r152 (licence MIT, `lib/three.min.js`). Textury i zvuky se počítají přímo v prohlížeči.
