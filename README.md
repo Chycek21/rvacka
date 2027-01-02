@@ -12,12 +12,13 @@
 - **Prak a plechovky** (ovládá se jako luk, 12 sestav): https://chycek21.github.io/hry/prak.html
 - **Minigolf** (realistické 3D, 9 jamek, mobil je hůl): https://chycek21.github.io/hry/minigolf.html
 - **Petanque** (realistické 3D, 1–4 hráči): https://chycek21.github.io/hry/petanque.html
+- **Bowling 3D** (skutečná fyzika kuželek): https://chycek21.github.io/hry/kuzelna.html
 
 Společný základ her je v `lib/jadro.js`, zvířátka v `lib/zviratka.js`.
 
 ## Balónková rvačka
 
-Retro hra do prohlížeče pro 1–4 hráče: https://chycek21.github.io/hry/
+Retro hra do prohlížeče pro 1–4 hráče, na střídačku až pro 6: https://chycek21.github.io/hry/
 
 - **Režimy:** 1 hráč, společně, všichni proti všem, týmy 2 proti 2
 - **Ovladač:** páčka/křížek do stran, ✕ mávnutí, □ automatické mávání, Options pauza
@@ -40,4 +41,4 @@ Nastavení → Trénink hodů. Po každém hodu je vidět směr, síla, faleš a
 
 Hráči si k míčku doběhnou sami, hraje se načasováním švihu (`lib/raketa.js`). Ve čtyřhře má každý svoji čtvrtinu kurtu. Síla se počítá vůči obvyklému švihu hráče (`rvacka.svih` v mobilu), směr vůči televizi, který se srovná tlačítkem na začátku.
 
-Minigolf a petanque mají společný 3D základ v `lib/svet3d.js` a používají knihovnu [three.js](https://threejs.org) r152 (licence MIT, `lib/three.min.js`). Textury i zvuky se počítají přímo v prohlížeči.
+Minigolf a petanque mají společný 3D základ v `lib/svet3d.js` a používají knihovnu [three.js](https://threejs.org) r152 (licence MIT, `lib/three.min.js`). Textury i zvuky se počítají přímo v prohlížeči. Kuželky v realistickém bowlingu počítá [cannon-es](https://github.com/pmndrs/cannon-es) (licence MIT, `lib/cannon.min.js`). V `lib/hry.js` má realistická hra `styl:'real'`, úvodní stránka podle toho přepíná.

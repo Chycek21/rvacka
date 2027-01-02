@@ -15,6 +15,13 @@ body{margin:0;background:#2b6e3f;color:#fff;color-scheme:dark;font:17px/1.5 "Tre
 header{background:#5fb4f0}
 header img{display:block;width:100%;height:auto}
 main{max-width:1500px;margin:0 auto;padding:28px 20px 40px}
+#styl{display:flex;gap:12px;margin-bottom:22px}
+#styl button{flex:1;max-width:420px;padding:12px 18px;border:3px solid #2b6e3f;border-radius:16px;background:#1f5430;color:#cfe6cb;font:inherit;font-size:22px;font-weight:700;text-align:left;cursor:pointer}
+#styl small{display:block;margin-top:2px;font-size:15px;font-weight:400}
+#styl [aria-selected=true]{background:#fff6e0;border-color:#fff6e0;color:#2a1c16}
+#styl button:focus{outline:5px solid #ffcf3a;outline-offset:2px}
+@media(max-width:560px){#styl button{font-size:18px;padding:10px 12px}#styl small{font-size:13px}}
+#hry li[hidden]{display:none}
 #hry{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:22px;list-style:none;margin:0;padding:0}
 #hry a{display:flex;flex-direction:column;height:100%;background:#fff6e0;color:#2a1c16;text-decoration:none;border-radius:18px;overflow:hidden;border:5px solid #fff6e0;transition:transform .12s}
 #hry a:hover{transform:translateY(-3px)}
@@ -51,6 +58,7 @@ main{max-width:1500px;margin:0 auto;padding:28px 20px 40px}
 <header><h1 class="sr">Hry se zvířátky</h1><picture><source media="(max-width:700px)" srcset="img/uvod-mobil.png" width="1040" height="600"><img src="img/uvod.png" alt="" width="1920" height="508"></picture></header>
 <main>
 <section id="mob"><canvas id="qr" hidden></canvas><div><h2>Mobily jako ovladače</h2><p id="stav" role="status"></p><button id="pripoj" type="button">Připojit mobily</button><ul id="kdo"></ul></div></section>
+<div id="styl" role="tablist" aria-label="Druh her"><button type="button" role="tab" data-s="">Se zvířátky<small>jednoduché, i pro malé děti</small></button><button type="button" role="tab" data-s="real">Realistické<small>ve 3D, chtějí víc cviku</small></button></div>
 <ul id="hry"></ul>
 <section id="ja" hidden><h2>Tvoje jméno</h2><p>Platí, když hraješ přímo tady i když je mobil ovladač k televizi.</p><p><input id="jm" maxlength="10" autocomplete="off" aria-label="Tvoje jméno" placeholder="Zadej jméno"> <span id="jmz" role="status"></span></p><p id="jah" hidden>Teď hraje host. Nic se nepočítá na tvůj účet.</p><p><button id="hb" type="button"></button></p></section>
 <section id="sin" hidden><h2>Síň slávy</h2><div><table id="tab"></table></div></section>
@@ -58,13 +66,13 @@ main{max-width:1500px;margin:0 auto;padding:28px 20px 40px}
 <h2>Jak se hraje ve více lidech</h2>
 <p><b>Mobily:</b> naskenujte kód nahoře. Připojí se jednou a přejdou samy do každé hry. Kdo si zadá přezdívku, má ji ve hře i v síni slávy.</p>
 <p><b>Ovladače:</b> připoj je kabelem nebo přes Bluetooth k zařízení, kde hra běží. Nebo je spáruj s mobilem, ten je do hry přepošle.</p>
-<p><b>Zvířátka:</b> před hrou si každý vybere to svoje. Hrát můžou jeden až čtyři hráči.</p>
+<p><b>Zvířátka:</b> před hrou si každý vybere to svoje. Hrát můžou jeden až čtyři hráči, ve hrách na střídačku až šest.</p>
 </section>
 </main>
-<script src="lib/pad.js?v=24"></script>
-<script src="lib/hry.js?v=24"></script>
-<script src="lib/profil.js?v=24"></script>
-<script src="lib/spojeni.js?v=24"></script>
+<script src="lib/pad.js?v=26"></script>
+<script src="lib/hry.js?v=26"></script>
+<script src="lib/profil.js?v=26"></script>
+<script src="lib/spojeni.js?v=26"></script>
 <script>
 // to, co spojení s mobily čeká od stránky
 const store={get:Profil.cti,set:Profil.pis},sfx={life(){}},HRA={};
@@ -76,16 +84,25 @@ const ul=document.getElementById('hry');
 for(const h of HRY_SEZNAM){
   const li=document.createElement('li'),a=document.createElement('a'),i=document.createElement('img'),d=document.createElement('div');
   a.href=h.soubor;i.src=h.obr;i.alt='';i.width=960;i.height=540;
-  for(const[t,x,k]of[['h2',h.nazev],['p',h.popis],['p','1–4 hráči · '+h.rezimy,'r']]){const e=document.createElement(t);e.textContent=x;if(k)e.className=k;d.append(e);}
+  for(const[t,x,k]of[['h2',h.nazev],['p',h.popis],['p','1–'+(h.max||4)+' hráčů · '+h.rezimy,'r']]){const e=document.createElement(t);e.textContent=x;if(k)e.className=k;d.append(e);}
   a.dataset.n=h.nazev;a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();jinaHra(h.soubor);});
-  a.append(i,d);li.append(a);ul.append(li);
+  a.append(i,d);li.dataset.s=h.styl||'';li.append(a);ul.append(li);
 }
 // výběr šipkami (dálkový ovladač, klávesnice) a herním ovladačem
-const karty=[...ul.querySelectorAll('a')];
+let karty=[];
+// přepínač mezi zvířátkovými a realistickými hrami; pamatuje si poslední volbu
+const zal=[...document.querySelectorAll('#styl button')];let styl='';try{styl=localStorage.getItem('rvacka.styl')==='real'?'real':'';}catch(e){}
+function prepni(s){styl=s;try{localStorage.setItem('rvacka.styl',s);}catch(e){}for(const b of zal){const v=b.dataset.s===s;b.setAttribute('aria-selected',v);b.tabIndex=v?0:-1;}
+  for(const li of ul.children)li.hidden=li.dataset.s!==s;karty=[...ul.querySelectorAll('li:not([hidden]) a')];}
+for(const b of zal)b.addEventListener('click',()=>{prepni(b.dataset.s);b.focus();});
+prepni(styl);
 function posun(dx,dy){
-  const n=karty.indexOf(document.activeElement);if(n<0){karty[0].focus();return;}
+  const a=document.activeElement,z=zal.indexOf(a);
+  if(z>=0){if(dy>0)karty[0].focus();else if(dx&&zal[z+dx]){prepni(zal[z+dx].dataset.s);zal[z+dx].focus();}return;}
+  const n=karty.indexOf(a);if(n<0){karty[0].focus();return;}
   const radku=karty.filter(k=>k.offsetTop===karty[0].offsetTop).length;
-  const c=n+dx+dy*radku;if(karty[c]){karty[c].focus();karty[c].scrollIntoView({block:'nearest'});}
+  if(dy<0&&n<radku){const b=zal.find(q=>q.dataset.s===styl);b.focus();b.scrollIntoView({block:'nearest'});return;}
+  const c=Math.min(n+dx+dy*radku,dy>0?Math.max(karty.length-1,n):1e9);if(karty[c]){karty[c].focus();karty[c].scrollIntoView({block:'nearest'});}
 }
 const SM={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 addEventListener('keydown',e=>{const s=SM[e.key];if(s){e.preventDefault();posun(...s);}});
@@ -98,7 +115,7 @@ let drive={};
     const m=q.bits|q.latch;q.latch=0;['l','r','u','d','f','t','start'].forEach((k,i)=>{if(m&1<<i)t[k]=true;});}
   const n=k=>t[k]&&!drive[k];
   if(n('l'))posun(-1,0);if(n('r'))posun(1,0);if(n('u'))posun(0,-1);if(n('d'))posun(0,1);
-  if(n('f')||n('start')){if(karty.includes(document.activeElement))document.activeElement.click();else karty[0].focus();}
+  if(n('f')||n('start')){const e=document.activeElement;if(karty.includes(e))e.click();else karty[0].focus();}
   drive=t;
 })();
 karty[0].focus({preventScroll:true});
@@ -106,27 +123,27 @@ karty[0].focus({preventScroll:true});
 // ── mobily ──
 const $=i=>document.getElementById(i);
 number=()=>{
-  const zive=phones.filter(q=>q.live),vyber=karty.includes(document.activeElement)?document.activeElement.dataset.n:karty[0].dataset.n;
+  const zive=phones.filter(q=>q.live),vyber=karty.includes(document.activeElement)?document.activeElement.dataset.n:zal.includes(document.activeElement)?(styl?'realistické':'se zvířátky'):karty[0].dataset.n;
   for(const k of links){const n={};zive.forEach((q,i)=>{if(q.id===k.id)n[q.key]=wired+i+1;});tell(k,{n,full:k.full,g:'',u:vyber,la:'vybrat',lb:'',kr:1,mv:0,na:-1});}
   $('pripoj').hidden=!!host||!!phoneMsg;
-  $('stav').textContent=phoneMsg||(qr?'Namiř foťák na kód a klepni na Připojit. Kód: '+code:host?'Připravuju…':'Jeden až čtyři hráči, každý se svým mobilem.');
+  $('stav').textContent=phoneMsg||(qr?'Namiř foťák na kód a klepni na Připojit. Kód: '+code:host?'Připravuju…':'Jeden až šest hráčů, každý se svým mobilem.');
   $('qr').hidden=!qr;if(qr&&$('qr').dataset.k!==code){const c=$('qr'),m=qr.getModuleCount(),g=c.getContext('2d');c.dataset.k=code;c.width=c.height=(m+8)*4;
     g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';for(let i=0;i<m;i++)for(let j=0;j<m;j++)if(qr.isDark(i,j))g.fillRect((j+4)*4,(i+4)*4,4,4);}
-  const l=$('kdo');l.textContent='';for(let i=0;i<4;i++){const q=zive[i-wired],e=document.createElement('li'),k=profil(q);
+  const l=$('kdo');l.textContent='';for(let i=0;i<6;i++){const q=zive[i-wired],e=document.createElement('li'),k=profil(q);
     e.textContent='Hráč '+(i+1)+': '+(i<wired?'ovladač':q?k&&k.jm||(q.key==='t'?'mobil':'přes mobil'):'čekám');if(i<wired||q)e.className='je';l.append(e);}
   sin();
 };
 // ── síň slávy ──
 let minule='';
 function sin(){
-  const l=Hraci.tabulka(),o=JSON.stringify(l);$('sin').hidden=!l.length;if(o===minule)return;minule=o;
+  const l=Hraci.tabulka(),hry=HRY_SEZNAM.filter(h=>(h.styl||'')===styl),o=styl+JSON.stringify(l);$('sin').hidden=!l.length;if(o===minule)return;minule=o;
   const t=$('tab');t.textContent='';
   const r=(x,k)=>{const e=document.createElement('tr');for(const v of x){const d=document.createElement(k);if(v instanceof Node)d.append(v);else d.textContent=v;e.append(d);}t.append(e);};
-  r(['Hráč','Výhry','Dohráno','Čas',...HRY_SEZNAM.map(h=>h.nazev),''],'th');
+  r(['Hráč','Výhry','Dohráno','Čas',...hry.map(h=>h.nazev),''],'th');
   for(const h of l){const b=document.createElement('button');b.type='button';b.textContent='✕';b.setAttribute('aria-label','Odebrat '+h.jm);let jo=0;
     b.addEventListener('click',()=>{if(jo){Hraci.smaz(h.id);sin();}else{jo=1;b.textContent='Odebrat?';setTimeout(()=>{jo=0;b.textContent='✕';},3000);}});
     if(h.id===Profil.ja())b.hidden=true; // sebe na vlastním mobilu odebrat nejde
-    r([h.jm,h.celkem.v,h.celkem.h,Profil.cas(h.celkem.s),...HRY_SEZNAM.map(g=>{const q=h.po[g.soubor.replace('.html','')];return q?q.n?'rekord '+q.n:q.v?q.v+'× výhra':Profil.cas(q.s):'–';}),b],'td');}
+    r([h.jm,h.celkem.v,h.celkem.h,Profil.cas(h.celkem.s),...hry.map(g=>{const q=h.po[g.soubor.replace('.html','')];return q?q.n?'rekord '+q.n:q.v?q.v+'× výhra':Profil.cas(q.s):'–';}),b],'td');}
 }
 // jméno majitele mobilu, stejné jako na stránce ovladače
 if(touchOn){const e=$('jm');$('ja').hidden=false;$('mob').before($('ja'));e.value=Profil.jmeno(Profil.cti('jmeno',''));

@@ -5,7 +5,7 @@
 <title>Petanque</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="lib/dotyk.css?v=24">
+<link rel="stylesheet" href="lib/dotyk.css?v=26">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;overflow:hidden;overscroll-behavior:none;font:600 18px/1.2 system-ui,sans-serif}
@@ -16,15 +16,15 @@ html,body{margin:0;height:100%;background:#05060f;color:#fff;color-scheme:dark;o
 <body>
 <div id="box"><canvas id="gl"></canvas><canvas id="bg" hidden></canvas><canvas id="fg" aria-label="Herní plocha"></canvas></div>
 <div id="touch"><button id="tl" aria-label="Vlevo">◀</button><button id="tr" aria-label="Vpravo">▶</button><button id="tm">Menu</button><button id="tf">Hod</button></div>
-<script src="lib/pad.js?v=24"></script>
+<script src="lib/pad.js?v=26"></script>
 <script src="lib/three.min.js"></script>
 <script>const HRA={soubor:'petanque.html',a:'hod',b:'hod',skok:true,dokola:false,vic:1,pohyb:'golf'};</script>
-<script src="lib/zviratka.js?v=24"></script>
-<script src="lib/hry.js?v=24"></script>
-<script src="lib/profil.js?v=24"></script>
-<script src="lib/spojeni.js?v=24"></script>
-<script src="lib/jadro.js?v=24"></script>
-<script src="lib/svet3d.js?v=24"></script>
+<script src="lib/zviratka.js?v=26"></script>
+<script src="lib/hry.js?v=26"></script>
+<script src="lib/profil.js?v=26"></script>
+<script src="lib/spojeni.js?v=26"></script>
+<script src="lib/jadro.js?v=26"></script>
+<script src="lib/svet3d.js?v=26"></script>
 <script>
 'use strict';
 function buildSprites(){SPR={};}
@@ -37,13 +37,13 @@ const TUNES={title:{sp:8,a:[69,0,0,72,0,0,76,0,0,74,0,72,71,0,0,68,0,0,64,0,0,0,
 
 // ───────── Stav ─────────
 // hřiště: kruh v z=0, hází se do záporného z; x ±HX, konec v −HZ
-const HX=1.9,HZ=11.5,RK=.058,RP=.034,BARVY=['#f4c542','#3f8fe0','#e0503f','#46b06a'],U0=.68;
+const HX=1.9,HZ=11.5,RK=.058,RP=.034,BARVY=['#f4c542','#3f8fe0','#e0503f','#46b06a','#b06ad0','#e88a3a'],U0=.68;
 let CIL=store.get('petanque.cil',7),OBT=store.get('petanque.obt',0),CIT=store.get('petanque.cit',1);
 let kou=[],pras={x:0,y:RP,z:-7,vx:0,vy:0,vz:0,px:0,py:0,pz:0},zby=[],body=[],kdo=0,zacina=0,sub='let',t=0,mir=0,sila=0,drzi=false,zpr='',zprT=0,vitez=-1,ziskal=0,kolo=0,posl=null;
 const PAGES={
   main:()=>[['1 hráč proti počítači',()=>startGame(0)],['Každý za sebe: '+np+' hráči',()=>startGame(1)],['Týmy 2 proti 2',()=>{np=4;startGame(2);}],['Připojit mobily',()=>{state='phone';openPhones();}],['Nastavení',()=>goPage('set')],['Jiná hra',()=>goPage('hry')]],
   set:()=>[
-    ['Počet hráčů: '+np,()=>{np=np>3?2:np+1;}],
+    ['Počet hráčů: '+np,()=>{np=np>=maxH()?2:np+1;}],
     ['Obtížnost: '+['lehká','střední','těžká'][OBT],()=>{OBT=(OBT+1)%3;store.set('petanque.obt',OBT);}],
     ['Hraje se do: '+CIL,()=>{CIL=CIL===7?13:7;store.set('petanque.cil',CIL);}],
     ['Síla švihu: '+['menší','běžná','větší'][CIT],()=>{CIT=(CIT+1)%3;store.set('petanque.cit',CIT);}],
@@ -148,7 +148,7 @@ function pripravit(){
   const ocel=BARVY.map(b=>{const o=platno(512,256,(x,w,h)=>{x.fillStyle='#b9bdc2';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){x.fillStyle=`rgba(${nah()<.5?'60,64,70':'235,238,242'},${nah(.04,.16)})`;x.fillRect(nah(0,w),nah(0,h),nah(4,26),1);}x.fillStyle=b;x.fillRect(0,h*.36,w,h*.1);x.fillRect(0,h*.54,w,h*.1);x.strokeStyle='#3a3d42';x.lineWidth=3;for(const y of[.25,.36,.46,.54,.64,.75]){x.beginPath();x.moveTo(0,h*y);x.lineTo(w,h*y);x.stroke();}});return M({map:tex(o),bumpMap:tex(o,1,1,false),bumpScale:.0012,metalness:.72,roughness:.32,envMapIntensity:1.25});});
   const stin=tex(platno(64,64,(x)=>{const g=x.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'rgba(0,0,0,.8)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);}));
   const kulka=(ra,m)=>{const k=new T.Mesh(new T.SphereGeometry(ra,32,22),m),s=new T.Mesh(new T.PlaneGeometry(ra*3.4,ra*3.4),new T.MeshBasicMaterial({map:stin,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));s.rotation.x=-Math.PI/2;k.visible=s.visible=false;sc.add(k,s);return{m:k,s};};
-  const kul=Array.from({length:8},()=>kulka(RK,ocel[0])),pr=kulka(RP,M({color:'#ff6a1a',roughness:.5,envMapIntensity:.8}));pr.m.visible=pr.s.visible=true;
+  const kul=Array.from({length:12},()=>kulka(RK,ocel[0])),pr=kulka(RP,M({color:'#ff6a1a',roughness:.5,envMapIntensity:.8}));pr.m.visible=pr.s.visible=true;
   const pru=(ba)=>{const g=new T.Mesh(new T.RingGeometry(RK*1.5,RK*1.9,36),new T.MeshBasicMaterial({color:ba,transparent:true,opacity:.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5}));g.rotation.x=-Math.PI/2;g.visible=false;sc.add(g);return g;};
   const sip=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#ff6a1a',transparent:true,opacity:.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,side:T.DoubleSide}));sip.visible=false;sip.frustumCulled=false;sc.add(sip);
   sl.target.position.set(0,0,-5.4);sl.position.set(4.6,9.5,.2);const sk=sl.shadow.camera;sk.left=-5;sk.right=5;sk.bottom=-8.5;sk.top=8.5;sk.far=32;sk.updateProjectionMatrix();
@@ -163,7 +163,7 @@ function kresli3d(a){
   if(!G)return;const q=G,ix=(k,o)=>k['p'+o]+(k[o]-k['p'+o])*a;
   const uk=({m,s},k,ra)=>{const x=ix(k,'x'),y=ix(k,'y'),z=ix(k,'z');m.position.set(x,y,z);const v=1+Math.max(0,y-ra)*1.4;s.position.set(x+.016*v,.004,z-.006);s.scale.setScalar(v);s.material.opacity=1/v;
     const dx=k.x-k.px,dz=k.z-k.pz,l=Math.hypot(dx,dz);if(l>1e-5&&k.ot!==tick){k.ot=tick;m.rotateOnWorldAxis(new T.Vector3(dz/l,0,-dx/l),l/ra*(k.y>ra+.02?.25:1));}};
-  q.kul.forEach((o,i)=>{const k=kou[i],v=!!k&&!k.ven;o.m.visible=o.s.visible=v;if(!v){o.nova=null;return;}if(o.nova!==k.o){o.nova=k.o;o.m.material=q.ocel[k.i%4];o.m.rotation.set(k.o,k.o*1.7,.4);}uk(o,k,RK);});uk(q.pr,pras,RP);
+  q.kul.forEach((o,i)=>{const k=kou[i],v=!!k&&!k.ven;o.m.visible=o.s.visible=v;if(!v){o.nova=null;return;}if(o.nova!==k.o){o.nova=k.o;o.m.material=q.ocel[k.i%6];o.m.rotation.set(k.o,k.o*1.7,.4);}uk(o,k,RK);});uk(q.pr,pras,RP);
   const zv=sub==='mereni'?kou.filter(k=>k.boduje):sub!=='menu'&&sub!=='jede'?kou.filter(k=>!k.ven).sort((m,n)=>dal_(m)-dal_(n)).slice(0,1):[];q.kr.forEach((g,i)=>{const k=zv[i];g.visible=!!k;if(k)g.position.set(k.x,.007,k.z);});
   const miri=sub==='mir'&&phase==='play'&&state!=='menu'&&!pc(kdo);q.sip.visible=miri;if(miri)sipka();
   // kamera: zpoza hráče, při letu doběhne k prasátku, na konci měří shora
@@ -183,20 +183,20 @@ function drawMenu(){text('Petanque',W/2,26,'#fff',5,'c');if(!G)text('Tenhle proh
 const kolec=(x,y,ra,b)=>{c.fillStyle=b;c.beginPath();c.arc(x*S,y*S,ra*S,0,7);c.fill();};
 function shora(){ // plánek okolí prasátka
   const R=39,X=W-R-10,Y=H-R-10,m=R/1.5;c.fillStyle='rgba(12,18,16,.72)';c.beginPath();c.arc(X*S,Y*S,(R+3)*S,0,7);c.fill();c.strokeStyle='#ffffff38';c.lineWidth=.8*S;for(const q of[.5,1,1.5]){c.beginPath();c.arc(X*S,Y*S,q*m*S,0,7);c.stroke();}
-  for(const k of kou){if(k.ven)continue;const dx=(k.x-pras.x)*m,dy=(k.z-pras.z)*m,d=Math.hypot(dx,dy);if(d<R-2)kolec(X+dx,Y+dy,3.1,BARVY[k.i%4]);}kolec(X,Y,1.8,'#ff6a1a');text('1 m',X+m-1,Y+2,'#ffffff90',.65,'r');
+  for(const k of kou){if(k.ven)continue;const dx=(k.x-pras.x)*m,dy=(k.z-pras.z)*m,d=Math.hypot(dx,dy);if(d<R-2)kolec(X+dx,Y+dy,3.1,BARVY[k.i%6]);}kolec(X,Y,1.8,'#ff6a1a');text('1 m',X+m-1,Y+2,'#ffffff90',.65,'r');
 }
 function render(a){
   kresli3d(a);if(commonRender())return;
   if(phase!=='end'){
     const ps=pocS(),w=mode===2?152:136;panel(8,8,w,8+ps*15);for(let s=0;s<ps;s++){const y=13+s*15,na=sub==='mir'&&str(kdo)===s;if(na){c.fillStyle='#ffffff22';c.fillRect(8*S,(y-3)*S,w*S,14*S);}
-      hraci(s).forEach((i,k)=>kolec(17+k*8,y+4,3.4,BARVY[i%4]));text(jmS(s),mode===2?33:25,y,'#fff');const n=hraci(s).reduce((x,i)=>x+zby[i],0);for(let k=0;k<n;k++)kolec(w-28-k*5.5,y+4,2,'#cfd4d8');text(body[s],w+2,y,'#fff',1.1,'r');}
+      hraci(s).forEach((i,k)=>kolec(17+k*8,y+4,3.4,BARVY[i%6]));text(jmS(s),mode===2?33:25,y,'#fff');const n=hraci(s).reduce((x,i)=>x+zby[i],0);for(let k=0;k<n;k++)kolec(w-28-k*5.5,y+4,2,'#cfd4d8');text(body[s],w+2,y,'#fff',1.1,'r');}
     text('Do '+CIL,w+16,12,'#ffffffb0');if(sub!=='let')shora();
     if(sub==='let'){text('Kolo '+kolo,W/2,60,'#fff',3,'c');text('Prasátko leží '+cm(cilD())+' daleko',W/2,92,'#eaf2ea',1.3,'c');}
-    if(sub==='mir'){if(t<100||pc(kdo))text(pc(kdo)?'Hází počítač':zby.length>2||mode?'Hází '+jm(kdo):'Házíš',W/2,58,BARVY[kdo%4],2,'c');
+    if(sub==='mir'){if(t<100||pc(kdo))text(pc(kdo)?'Hází počítač':zby.length>2||mode?'Hází '+jm(kdo):'Házíš',W/2,58,BARVY[kdo%6],2,'c');
       if(drzi){panel(W/2-82,238,164,16,.8);const g=c.createLinearGradient((W/2-78)*S,0,(W/2+78)*S,0);g.addColorStop(0,'#58c26a');g.addColorStop(.6,'#f0c93a');g.addColorStop(1,'#e2452f');c.fillStyle=g;c.fillRect((W/2-78)*S,242*S,156*sila*S,8*S);const x=W/2-78+156*Math.max(0,Math.min(1,(cilD()-3)/8));c.fillStyle='#fff';c.fillRect((x-1)*S,239*S,2*S,14*S);}
       else if(!pc(kdo))text(pads.length||viewer?'Drž tlačítko a švihni jako při hodu. Šipky otáčejí směr.':'Šipky míří, mezerník držet a pustit u bílé značky',W/2,252,'#ffffffd8',1,'c');}
     if(zprT>0&&zpr)text(zpr,W/2,sub==='mereni'?44:58,'#fff',sub==='mereni'?2.6:2.2,'c');
-  }else{text(banner,W/2,48,'#fff',3.4,'c');const o=body.map((b,s)=>[b,s]).sort((x,y)=>y[0]-x[0]);panel(W/2-100,92,200,14+o.length*20,.84);o.forEach(([b,s],k)=>{const y=102+k*20;hraci(s).forEach((i,n)=>kolec(W/2-86+n*9,y+4,4,BARVY[i%4]));text(jmS(s),W/2-(mode===2?64:74),y,'#fff',1.1);text(b,W/2+88,y,'#fff',1.3,'r');});}
+  }else{text(banner,W/2,48,'#fff',3.4,'c');const o=body.map((b,s)=>[b,s]).sort((x,y)=>y[0]-x[0]);panel(W/2-100,92,200,14+o.length*20,.84);o.forEach(([b,s],k)=>{const y=102+k*20;hraci(s).forEach((i,n)=>kolec(W/2-86+n*9,y+4,4,BARVY[i%6]));text(jmS(s),W/2-(mode===2?64:74),y,'#fff',1.1);text(b,W/2+88,y,'#fff',1.3,'r');});}
   if(state==='pause')drawPause();
 }
 // ───────── Přenos obrazu ─────────

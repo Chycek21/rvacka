@@ -152,14 +152,14 @@ body.mava:not(.view) #foot{justify-content:flex-end}
 <label><input type="checkbox" id="disp" checked> Hrát i na displeji (jinak jen přeposílá spárované ovladače)</label>
 <label><input type="checkbox" id="vis"> Zobrazit hru i na tomhle mobilu</label><button id="pb">Připojit</button><button id="hb" type="button"></button><button id="stb" type="button">Moje statistiky</button></form>
 <script src="lib/peerjs.min.js"></script>
-<script src="lib/hry.js?v=24"></script>
-<script src="lib/profil.js?v=24"></script>
-<script src="lib/pad.js?v=24"></script>
-<script src="lib/pohyb.js?v=24"></script>
-<script src="lib/raketa.js?v=24"></script>
-<script src="lib/luk.js?v=24"></script>
-<script src="lib/golf.js?v=24"></script>
-<script src="lib/telo.js?v=24"></script>
+<script src="lib/hry.js?v=26"></script>
+<script src="lib/profil.js?v=26"></script>
+<script src="lib/pad.js?v=26"></script>
+<script src="lib/pohyb.js?v=26"></script>
+<script src="lib/raketa.js?v=26"></script>
+<script src="lib/luk.js?v=26"></script>
+<script src="lib/golf.js?v=26"></script>
+<script src="lib/telo.js?v=26"></script>
 <script>
 {
 'use strict';
@@ -231,8 +231,8 @@ function show(){
   const who=k=>num[k]?'hráč '+num[k]:full.includes(k)?'plno':'…';
   $('list').textContent='';let n=0;
   for(const i of gps.keys()){const e=document.createElement('span');e.textContent='Ovladač '+(++n)+': '+who('g'+i);$('list').append(e);}
-  if(live){status(full.length&&!Object.keys(num).length?'Hra už má čtyři hráče.':doma?'Vyber hru: '+doma:disp.checked?'Připojeno – '+who('t')+(hostuje()?' (host)':''):'Připojeno');
-    top_.style.background=disp.checked&&num.t?['#d8433b','#2f6fd0','#6b7299','#c4487f'][num.t-1]:'';}
+  if(live){status(full.length&&!Object.keys(num).length?'Tahle hra je plná. Pusť se do další.':doma?'Vyber hru: '+doma:disp.checked?'Připojeno – '+who('t')+(hostuje()?' (host)':''):'Připojeno');
+    top_.style.background=disp.checked&&num.t?['#d8433b','#2f6fd0','#6b7299','#c4487f','#a87408','#6a4fc4'][num.t-1]:'';}
 }
 function setDisp(v){disp.checked=v;try{localStorage.setItem('rvacka.disp',v?'1':'0');}catch(e){}fingers.clear();update();send();show();}
 $('tog').addEventListener('click',()=>setDisp(!disp.checked));
